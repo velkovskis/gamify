@@ -1,7 +1,9 @@
+import { randomUUID } from 'expo-crypto';
 import { useSQLiteContext } from 'expo-sqlite';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
-import type { Entity, GameState } from '../core';
+import { evaluateWeeks, type Entity, type GameState } from '../core';
 import { loadState, saveChanges } from './db';
 
 interface Game {
@@ -42,6 +44,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     },
     [db],
   );
+
+  // Weeks are evaluated lazily, no background job: on app open, on return to the foreground, and after any save
+  // (so a week ending while the app stays open is caught too). Saved weeks make the next run a no-op.
+  const evaluating = useRef(false);
+  useEffect(() => {
+    if (!state) return;
+    const catchUp = () => {
+      if (evaluating.current) return;
+      const result = evaluateWeeks(state, { now: Date.now(), newId: randomUUID });
+      if (!result.weeks.length) return;
+      evaluating.current = true;
+      save(result).finally(() => (evaluating.current = false));
+    };
+    catchUp();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && catchUp());
+    return () => sub.remove();
+  }, [state, save]);
 
   if (!state) return null;
   return <GameContext.Provider value={{ state, save }}>{children}</GameContext.Provider>;

@@ -1,3 +1,5 @@
+import type { LevelChange } from './levels';
+
 /** Epoch milliseconds. "Now" is always passed into the core, never read from the clock. */
 export type Millis = number;
 
@@ -52,9 +54,35 @@ export interface Activity extends Entity {
   xp: XpByStat;
 }
 
+/** One Habit's result in an evaluated week. */
+export interface HabitWeek {
+  habitId: string;
+  weeklyTarget: number;
+  /** Days with at least one Activity: what counted toward the Weekly target. */
+  daysDone: number;
+  /** 0 in the Habit's creation week. */
+  misses: number;
+  forgiven: number;
+  charged: number;
+  /** XP charged per Stat for this Habit's Misses, before the 0 floor. */
+  xpLost: XpByStat;
+}
+
+/** A completed Monday–Sunday week that has been evaluated for Misses; recorded so it is never charged twice. */
+export interface EvaluatedWeek extends Entity {
+  /** Monday 00:00 local time. */
+  weekStart: Millis;
+  /** Every Habit that existed that week and isn't archived. */
+  habits: HabitWeek[];
+  /** XP the Stats really lost (after the 0 floor), only Stats that lost some. */
+  xpLost: XpByStat;
+  levelChanges: LevelChange[];
+}
+
 /** Everything the app stores. Storage tables and Export both mirror these keys. */
 export interface GameState {
   stats: Stat[];
   habits: Habit[];
   activities: Activity[];
+  weeks: EvaluatedWeek[];
 }

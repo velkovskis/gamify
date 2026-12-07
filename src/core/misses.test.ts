@@ -1,0 +1,260 @@
+import {
+  evaluateWeeks,
+  habitFromTemplate,
+  levelOf,
+  logActivity,
+  starterStats,
+  STAT_IDS,
+  TEMPLATES,
+  type Activity,
+  type GameState,
+  type Habit,
+  type Millis,
+  type Stat,
+} from '.';
+
+// Week 1: Mon 30 Nov – Sun 6 Dec 2026. Week 2: Mon 7 – Sun 13 Dec. Week 3: Mon 14 – Sun 20 Dec. Local time.
+const at = (day: number, hour: number, minute = 0): Millis => new Date(2026, 11, day, hour, minute).getTime();
+const WEEK_1 = new Date(2026, 10, 30).getTime();
+const WEEK_2 = at(7, 0);
+const WEEK_3 = at(14, 0);
+
+let ids = 0;
+const newId = () => `week-${++ids}`;
+
+const read = habitFromTemplate(TEMPLATES.find((t) => t.id === 'read')!, { id: 'h-read', now: WEEK_1 - 1 });
+// 3×/week, 30-minute session at 1 XP/min: a full session is 30 XP, so each charged Miss costs 10.
+const run: Habit = {
+  ...read,
+  id: 'h-run',
+  name: 'Run',
+  weeklyTarget: 3,
+  sessionAmount: 30,
+  stats: [
+    { statId: STAT_IDS.fitness, percent: 70 },
+    { statId: STAT_IDS.wellbeing, percent: 30 },
+  ],
+};
+
+function withXp(xp: Partial<Record<keyof typeof STAT_IDS, number>>): Stat[] {
+  return starterStats(WEEK_1 - 1).map((s) => {
+    const key = (Object.keys(STAT_IDS) as (keyof typeof STAT_IDS)[]).find((k) => STAT_IDS[k] === s.id)!;
+    return { ...s, xp: xp[key] ?? 0 };
+  });
+}
+
+function done(habit: Habit, occurredAt: Millis, id = `a-${occurredAt}`): Activity {
+  return logActivity(habit, withXp({}), { id, amount: 30, occurredAt, now: occurredAt }).activity;
+}
+
+// Read and Run were created the Sunday before Week 1, and that creation week is already evaluated.
+const CREATION_WEEK = new Date(2026, 10, 23).getTime();
+function game(state: Partial<GameState>): GameState {
+  const evaluated = { id: 'week-0', updatedAt: WEEK_1, weekStart: CREATION_WEEK, habits: [], xpLost: {}, levelChanges: [] };
+  return { stats: withXp({}), habits: [], activities: [], weeks: [evaluated], ...state };
+}
+
+const xpOf = (stats: Stat[]) => Object.fromEntries(stats.map((s) => [s.id, s.xp]));
+
+describe('when a week ends, Misses pull down Stats', () => {
+  test('3×/week Run, one Activity → 2 Misses, 1 forgiven, 1 charges ⅓ of a session split 70/30, Fitness drops from Level 6 to 5', () => {
+    const state = game({ stats: withXp({ fitness: 1003 }), habits: [run], activities: [done(run, at(2, 7))] });
+    expect(levelOf(1003).level).toBe(6);
+
+    const { weeks, stats } = evaluateWeeks(state, { now: at(7, 9), newId });
+
+    expect(weeks).toHaveLength(1);
+    expect(weeks[0]).toMatchObject({
+      weekStart: WEEK_1,
+      updatedAt: at(7, 9),
+      habits: [
+        {
+          habitId: 'h-run',
+          weeklyTarget: 3,
+          daysDone: 1,
+          misses: 2,
+          forgiven: 1,
+          charged: 1,
+          xpLost: { [STAT_IDS.fitness]: 7, [STAT_IDS.wellbeing]: 3 },
+        },
+      ],
+      xpLost: { [STAT_IDS.fitness]: 7 },
+      levelChanges: [
+        { statId: STAT_IDS.fitness, from: 6, to: 5 },
+        { statId: null, from: 6, to: 5 },
+      ],
+    });
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 996 });
+  });
+
+  test('a single Miss is forgiven and costs nothing', () => {
+    const activities = [done(run, at(1, 7)), done(run, at(3, 7))];
+
+    const { weeks, stats } = evaluateWeeks(game({ stats: withXp({ fitness: 500 }), habits: [run], activities }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    expect(weeks[0].habits[0]).toMatchObject({ daysDone: 2, misses: 1, forgiven: 1, charged: 0, xpLost: {} });
+    expect(weeks[0].xpLost).toEqual({});
+    expect(stats).toEqual([]);
+  });
+
+  test('meeting the Weekly target means no Misses', () => {
+    const activities = [done(run, at(1, 7)), done(run, at(3, 7)), done(run, at(6, 7))];
+
+    const { weeks, stats } = evaluateWeeks(game({ habits: [run], activities }), { now: at(7, 9), newId });
+
+    expect(weeks[0].habits[0]).toMatchObject({ daysDone: 3, misses: 0, forgiven: 0, charged: 0 });
+    expect(stats).toEqual([]);
+  });
+
+  test('three Runs on one day count once: 2 Misses, 1 charged', () => {
+    const activities = [done(run, at(2, 7), 'a1'), done(run, at(2, 12), 'a2'), done(run, at(2, 20), 'a3')];
+
+    const { weeks } = evaluateWeeks(game({ stats: withXp({ fitness: 500 }), habits: [run], activities }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    expect(weeks[0].habits[0]).toMatchObject({ daysDone: 1, misses: 2, charged: 1 });
+  });
+
+  test('an empty week of a 7×/week Read charges 6 Misses: 60 Knowledge XP', () => {
+    const daily = { ...read, weeklyTarget: 7 };
+
+    const { weeks, stats } = evaluateWeeks(game({ stats: withXp({ knowledge: 300 }), habits: [daily] }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    expect(weeks[0].habits[0]).toMatchObject({ misses: 7, forgiven: 1, charged: 6 });
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.knowledge]: 240 });
+  });
+
+  test('Stat XP never goes below 0, and the summary shows only what was really lost', () => {
+    const { weeks, stats } = evaluateWeeks(game({ stats: withXp({ fitness: 4, wellbeing: 1 }), habits: [run] }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    // 3 Misses, 2 charged: 20 XP → 14 Fitness, 6 Wellbeing asked for.
+    expect(weeks[0].habits[0].xpLost).toEqual({ [STAT_IDS.fitness]: 14, [STAT_IDS.wellbeing]: 6 });
+    expect(weeks[0].xpLost).toEqual({ [STAT_IDS.fitness]: 4, [STAT_IDS.wellbeing]: 1 });
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 0, [STAT_IDS.wellbeing]: 0 });
+  });
+});
+
+describe('Habits that cause no Misses', () => {
+  test('a Habit created mid-week has no Misses that week, only its progress', () => {
+    const fresh = { ...run, createdAt: at(2, 18) };
+
+    const { weeks, stats } = evaluateWeeks(game({ stats: withXp({ fitness: 500 }), habits: [fresh] }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    expect(weeks).toHaveLength(1);
+    expect(weeks[0].habits).toEqual([
+      { habitId: 'h-run', weeklyTarget: 3, daysDone: 0, misses: 0, forgiven: 0, charged: 0, xpLost: {} },
+    ]);
+    expect(stats).toEqual([]);
+  });
+
+  test('a Habit created on Monday 00:00 is also exempt that week, but not the next', () => {
+    const fresh = { ...run, createdAt: WEEK_1 };
+
+    const { weeks } = evaluateWeeks(game({ stats: withXp({ fitness: 500 }), habits: [fresh] }), {
+      now: at(14, 9),
+      newId,
+    });
+
+    expect(weeks.map((w) => w.habits[0].misses)).toEqual([0, 3]);
+  });
+
+  test('an archived Habit causes no Misses and is left out of the summary', () => {
+    const archived = { ...run, archived: true };
+
+    const stats500 = withXp({ fitness: 500, knowledge: 500 });
+    const { weeks, stats } = evaluateWeeks(game({ stats: stats500, habits: [archived, read] }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    expect(weeks[0].habits.map((h) => h.habitId)).toEqual(['h-read']);
+    expect(stats.map((s) => s.id)).toEqual([STAT_IDS.knowledge]);
+  });
+
+  test('a Habit created after a week ended is not part of that week', () => {
+    const later = { ...run, id: 'h-later', createdAt: at(9, 12) };
+
+    const { weeks } = evaluateWeeks(game({ habits: [read, later] }), { now: at(14, 9), newId });
+
+    expect(weeks.map((w) => w.habits.map((h) => h.habitId))).toEqual([['h-read'], ['h-read', 'h-later']]);
+  });
+});
+
+describe('catching up and evaluating each week exactly once', () => {
+  test('three weeks away are evaluated in order, each from where the last left Stats', () => {
+    // Fitness 260 (Level 3). Each empty week: 3 Misses, 2 charged, 14 Fitness lost.
+    const state = game({ stats: withXp({ fitness: 260 }), habits: [run], activities: [done(run, at(8, 7))] });
+
+    const { weeks, stats } = evaluateWeeks(state, { now: at(21, 9), newId });
+
+    expect(weeks.map((w) => w.weekStart)).toEqual([WEEK_1, WEEK_2, WEEK_3]);
+    expect(weeks.map((w) => w.habits[0].charged)).toEqual([2, 1, 2]);
+    expect(weeks.map((w) => w.xpLost[STAT_IDS.fitness])).toEqual([14, 7, 14]);
+    // 260 → 246 (Level 2) → 239 → 225.
+    expect(weeks.map((w) => w.levelChanges)).toEqual([
+      [
+        { statId: STAT_IDS.fitness, from: 3, to: 2 },
+        { statId: null, from: 3, to: 2 },
+      ],
+      [],
+      [],
+    ]);
+    expect(new Set(weeks.map((w) => w.id)).size).toBe(3);
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 225 });
+  });
+
+  test('evaluating again after saving the result charges nothing more', () => {
+    const state = game({ stats: withXp({ fitness: 500 }), habits: [run] });
+    const first = evaluateWeeks(state, { now: at(14, 9), newId });
+    const saved = {
+      ...state,
+      weeks: [...state.weeks, ...first.weeks],
+      stats: state.stats.map((s) => first.stats.find((c) => c.id === s.id) ?? s),
+    };
+
+    expect(evaluateWeeks(saved, { now: at(14, 9), newId })).toEqual({ weeks: [], stats: [] });
+    expect(evaluateWeeks(saved, { now: at(20, 23, 59), newId })).toEqual({ weeks: [], stats: [] });
+  });
+
+  test('a week already evaluated is skipped while a later one is caught up', () => {
+    const state = game({ stats: withXp({ fitness: 500 }), habits: [run] });
+    const first = evaluateWeeks(state, { now: at(7, 9), newId });
+
+    const { weeks } = evaluateWeeks({ ...state, weeks: [...state.weeks, ...first.weeks] }, { now: at(14, 9), newId });
+
+    expect(weeks.map((w) => w.weekStart)).toEqual([WEEK_2]);
+  });
+
+  test('the week is not over on Sunday 23:59 and is evaluated from Monday 00:00', () => {
+    const state = game({ stats: withXp({ fitness: 500 }), habits: [run] });
+
+    expect(evaluateWeeks(state, { now: at(6, 23, 59), newId }).weeks).toEqual([]);
+    expect(evaluateWeeks(state, { now: at(7, 0), newId }).weeks.map((w) => w.weekStart)).toEqual([WEEK_1]);
+  });
+
+  test('a Run on Sunday 23:59 counts for the week ending, one on Monday 00:00 for the next', () => {
+    const activities = [done(run, at(6, 23, 59)), done(run, at(7, 0))];
+
+    const { weeks } = evaluateWeeks(game({ habits: [run], activities }), { now: at(14, 9), newId });
+
+    expect(weeks.map((w) => w.habits[0].daysDone)).toEqual([1, 1]);
+  });
+
+  test('with no Habits there is nothing to evaluate', () => {
+    expect(evaluateWeeks(game({}), { now: at(14, 9), newId })).toEqual({ weeks: [], stats: [] });
+  });
+});

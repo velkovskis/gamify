@@ -2,7 +2,7 @@ import { applyXp } from './stats';
 import type { Activity, Habit, Millis, Stat, StatShare, XpByStat } from './types';
 
 /** Splits whole XP by percentages; leftovers go to the largest remainders so no XP is created or lost. */
-function splitXp(total: number, shares: StatShare[]): XpByStat {
+export function splitXp(total: number, shares: StatShare[]): XpByStat {
   const exact = shares.map((s) => (total * s.percent) / 100);
   const xp = exact.map(Math.floor);
   let leftover = total - xp.reduce((sum, x) => sum + x, 0);
