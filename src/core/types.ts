@@ -48,6 +48,8 @@ export interface Activity extends Entity {
   amount: number;
   /** When the effort happened (timer start, or the chosen day for manual entries). */
   occurredAt: Millis;
+  /** True when logged with the timer (earned the start-timer bonus); an edit should keep the bonus. */
+  timed?: boolean;
   /** XP this Activity earned, per Stat; kept so edits/deletes can reverse it exactly. */
   xp: XpByStat;
 }
