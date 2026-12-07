@@ -78,9 +78,11 @@ export default function TodayScreen() {
           onStart={() => setTimer({ habitId: habit.id, startedAt: Date.now() })}
           onDiscard={() => setTimer(null)}
           onLog={(amount, startedAt) => onLog(habit, amount, startedAt)}
+          onEdit={() => router.push(`/habit?id=${habit.id}`)}
         />
       ))}
       <Text style={styles.heading}>Add a Habit</Text>
+      <Button title="+ New Habit" onPress={() => router.push('/habit')} />
       {TEMPLATES.map((template) => (
         <Button key={template.id} title={`+ ${template.name}`} onPress={() => add(template)} />
       ))}

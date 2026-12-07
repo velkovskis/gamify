@@ -22,6 +22,14 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       await db.execAsync('PRAGMA user_version = 1');
     });
   }
+  if (version < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(
+        'CREATE TABLE weeks (id TEXT PRIMARY KEY NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL)',
+      );
+      await db.execAsync('PRAGMA user_version = 2');
+    });
+  }
 }
 
 async function upsert(db: SQLiteDatabase, table: Table, records: Entity[]): Promise<void> {
@@ -47,6 +55,7 @@ export async function loadState(db: SQLiteDatabase): Promise<GameState> {
     stats: await loadAll(db, 'stats'),
     habits: await loadAll(db, 'habits'),
     activities: await loadAll(db, 'activities'),
+    weeks: await loadAll(db, 'weeks'),
   };
 }
 
