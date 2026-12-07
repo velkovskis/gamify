@@ -4,3 +4,4 @@ export * from './stats';
 export * from './templates';
 export * from './xp';
 export * from './onboarding';
+export * from './week';
