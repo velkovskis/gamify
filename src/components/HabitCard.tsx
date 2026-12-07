@@ -17,6 +17,8 @@ interface Props {
   onLog(amount: number, startedAt?: number): void;
   /** Tapping the name opens the Habit editor. */
   onEdit(): void;
+  /** Opens manual entry for the last few days, where mistakes can be fixed. */
+  onPastEntries(): void;
 }
 
 function wholeNumber(text: string): number | null {
@@ -25,7 +27,17 @@ function wholeNumber(text: string): number | null {
 }
 
 /** One Habit on Today: timer for minutes, a number for pages/reps, one tap for "done". */
-export function HabitCard({ habit, doneThisWeek, startedAt, blocked, onStart, onDiscard, onLog, onEdit }: Props) {
+export function HabitCard({
+  habit,
+  doneThisWeek,
+  startedAt,
+  blocked,
+  onStart,
+  onDiscard,
+  onLog,
+  onEdit,
+  onPastEntries,
+}: Props) {
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
   const amount = wholeNumber(amountText);
@@ -129,6 +141,7 @@ export function HabitCard({ habit, doneThisWeek, startedAt, blocked, onStart, on
         {doneThisWeek}/{habit.weeklyTarget} this week
       </Text>
       {body()}
+      <Button title="Add or fix past entries" color="#868e96" onPress={onPastEntries} />
     </View>
   );
 }

@@ -79,6 +79,7 @@ export default function TodayScreen() {
           onDiscard={() => setTimer(null)}
           onLog={(amount, startedAt) => onLog(habit, amount, startedAt)}
           onEdit={() => router.push(`/habit?id=${habit.id}`)}
+          onPastEntries={() => router.push(`/activity?habitId=${habit.id}`)}
         />
       ))}
       <Text style={styles.heading}>Add a Habit</Text>
