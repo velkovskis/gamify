@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { celebrateLevelUps } from '../../components/levelUp';
 import { habitFromTemplate, logActivity, timedMinutes, TEMPLATES, type Habit } from '../../core';
 import { useGame } from '../../storage/GameStore';
 
@@ -20,6 +21,7 @@ export default function TodayScreen() {
     });
     setTimer(null);
     await save({ activities: [activity], stats });
+    celebrateLevelUps(state.stats, stats);
   }
 
   return (
