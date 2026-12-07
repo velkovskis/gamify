@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Alert, Button, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { HabitCard } from '../../components/HabitCard';
-import { habitFromTemplate, logActivity, needsLongSessionConfirmation, TEMPLATES, type Habit } from '../../core';
+import { celebrateLevelUps } from '../../components/levelUp';
+import { daysDone, habitFromTemplate, logActivity, needsLongSessionConfirmation, TEMPLATES, type Habit } from '../../core';
 import { useGame } from '../../storage/GameStore';
 import { loadTimer, saveTimer, type RunningTimer } from '../../storage/timer';
 
@@ -14,6 +15,7 @@ export default function TodayScreen() {
   const habits = state.habits.filter((h) => !h.archived);
   // A timer left on a since-archived Habit must not block every Start.
   const timer = stored && habits.some((h) => h.id === stored.habitId) ? stored : null;
+  const now = Date.now();
 
   function setTimer(next: RunningTimer | null) {
     saveTimer(next);
@@ -32,6 +34,7 @@ export default function TodayScreen() {
     await save({ activities: [activity], stats });
     if (startedAt !== undefined) setTimer(null);
     router.push({ pathname: '/xp-earned', params: { activityId: activity.id } });
+    celebrateLevelUps(state.stats, stats);
   }
 
   function onLog(habit: Habit, amount: number, startedAt?: number) {
@@ -51,6 +54,7 @@ export default function TodayScreen() {
         <HabitCard
           key={habit.id}
           habit={habit}
+          doneThisWeek={daysDone(habit.id, state.activities, now)}
           startedAt={timer?.habitId === habit.id ? timer.startedAt : null}
           blocked={!!timer && timer.habitId !== habit.id}
           onStart={() => setTimer({ habitId: habit.id, startedAt: Date.now() })}

@@ -5,6 +5,8 @@ import { timedMinutes, type Habit } from '../core';
 
 interface Props {
   habit: Habit;
+  /** Days with an Activity this week, shown against the Weekly target. */
+  doneThisWeek: number;
   /** Start time of this Habit's running timer, or null. */
   startedAt: number | null;
   /** Another Habit's timer is running (one at a time). */
@@ -21,7 +23,7 @@ function wholeNumber(text: string): number | null {
 }
 
 /** One Habit on Today: timer for minutes, a number for pages/reps, one tap for "done". */
-export function HabitCard({ habit, startedAt, blocked, onStart, onDiscard, onLog }: Props) {
+export function HabitCard({ habit, doneThisWeek, startedAt, blocked, onStart, onDiscard, onLog }: Props) {
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
   const amount = wholeNumber(amountText);
@@ -119,6 +121,9 @@ export function HabitCard({ habit, startedAt, blocked, onStart, onDiscard, onLog
   return (
     <View style={styles.card}>
       <Text style={styles.name}>{habit.name}</Text>
+      <Text>
+        {doneThisWeek}/{habit.weeklyTarget} this week
+      </Text>
       {body()}
     </View>
   );
