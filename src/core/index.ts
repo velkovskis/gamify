@@ -6,3 +6,4 @@ export * from './xp';
 export * from './levels';
 export * from './onboarding';
 export * from './week';
+export * from './backfill';
