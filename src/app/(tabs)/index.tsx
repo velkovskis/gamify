@@ -1,8 +1,18 @@
 import { randomUUID } from 'expo-crypto';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { habitFromTemplate, logActivity, timedMinutes, TEMPLATES, type Habit } from '../../core';
+import {
+  habitFromTemplate,
+  logActivity,
+  needsOnboarding,
+  timedMinutes,
+  TEMPLATES,
+  warnsOnNewHabit,
+  type Habit,
+  type Template,
+} from '../../core';
 import { useGame } from '../../storage/GameStore';
 
 export default function TodayScreen() {
@@ -21,6 +31,14 @@ export default function TodayScreen() {
     setTimer(null);
     await save({ activities: [activity], stats });
   }
+
+  async function add(template: Template) {
+    const warn = warnsOnNewHabit(state.habits);
+    await save({ habits: [habitFromTemplate(template, { id: randomUUID(), now: Date.now() })] });
+    if (warn) Alert.alert(`${template.name} added`, 'Starting with fewer Habits makes them stick.');
+  }
+
+  if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
@@ -44,11 +62,7 @@ export default function TodayScreen() {
         })}
       <Text style={styles.heading}>Add a Habit</Text>
       {TEMPLATES.map((template) => (
-        <Button
-          key={template.id}
-          title={`+ ${template.name}`}
-          onPress={() => save({ habits: [habitFromTemplate(template, { id: randomUUID(), now: Date.now() })] })}
-        />
+        <Button key={template.id} title={`+ ${template.name}`} onPress={() => add(template)} />
       ))}
     </ScrollView>
   );
