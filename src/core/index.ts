@@ -3,4 +3,6 @@ export * from './types';
 export * from './stats';
 export * from './templates';
 export * from './xp';
+export * from './levels';
+export * from './week';
 export * from './habit';
