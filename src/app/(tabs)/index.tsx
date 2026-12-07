@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { celebrateLevelUps } from '../../components/levelUp';
-import { habitFromTemplate, logActivity, timedMinutes, TEMPLATES, type Habit } from '../../core';
+import { daysDone, habitFromTemplate, logActivity, timedMinutes, TEMPLATES, type Habit } from '../../core';
 import { useGame } from '../../storage/GameStore';
 
 export default function TodayScreen() {
   const { state, save } = useGame();
   // shortcut: timer lives in memory and dies with the app; ticket #6 persists the start time.
   const [timer, setTimer] = useState<{ habitId: string; startedAt: number } | null>(null);
+  const now = Date.now();
 
   async function stop(habit: Habit, startedAt: number) {
     const now = Date.now();
@@ -33,6 +34,9 @@ export default function TodayScreen() {
           return (
             <View key={habit.id} style={styles.card}>
               <Text style={styles.name}>{habit.name}</Text>
+              <Text>
+                {daysDone(habit.id, state.activities, now)}/{habit.weeklyTarget} this week
+              </Text>
               {running && <Text>Timing since {new Date(running.startedAt).toLocaleTimeString()}</Text>}
               <Button
                 title={running ? 'Stop' : 'Start'}
