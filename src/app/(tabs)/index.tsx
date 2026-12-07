@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -30,7 +31,9 @@ export default function TodayScreen() {
           const running = timer?.habitId === habit.id ? timer : null;
           return (
             <View key={habit.id} style={styles.card}>
-              <Text style={styles.name}>{habit.name}</Text>
+              <Text style={styles.name} onPress={() => router.push(`/habit?id=${habit.id}`)}>
+                {habit.name} ✎
+              </Text>
               {running && <Text>Timing since {new Date(running.startedAt).toLocaleTimeString()}</Text>}
               <Button
                 title={running ? 'Stop' : 'Start'}
@@ -43,6 +46,7 @@ export default function TodayScreen() {
           );
         })}
       <Text style={styles.heading}>Add a Habit</Text>
+      <Button title="+ New Habit" onPress={() => router.push('/habit')} />
       {TEMPLATES.map((template) => (
         <Button
           key={template.id}

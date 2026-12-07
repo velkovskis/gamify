@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useGame } from '../../storage/GameStore';
 
@@ -12,6 +13,7 @@ export default function ProfileScreen() {
           <Text>{stat.xp} XP</Text>
         </View>
       ))}
+      <Button title="Add or rename Stats" onPress={() => router.push('/stats')} />
     </ScrollView>
   );
 }

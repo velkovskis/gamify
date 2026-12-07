@@ -25,3 +25,8 @@ export function applyXp(stats: Stat[], xp: XpByStat, now: Millis): Stat[] {
     .filter((s) => s.id in xp)
     .map((s) => ({ ...s, xp: Math.max(0, s.xp + xp[s.id]), updatedAt: now }));
 }
+
+/** A user-added Stat, starting at 0 XP. */
+export function newStat(name: string, { id, now }: { id: string; now: Millis }): Stat {
+  return { id, name: name.trim(), xp: 0, updatedAt: now };
+}
