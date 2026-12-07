@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { levelOf, overallXp } from '../../core';
 import { useGame } from '../../storage/GameStore';
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
       {state.stats.map((stat) => (
         <LevelRow key={stat.id} name={stat.name} xp={stat.xp} />
       ))}
+      <Button title="Add or rename Stats" onPress={() => router.push('/stats')} />
     </ScrollView>
   );
 }

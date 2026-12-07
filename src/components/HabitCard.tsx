@@ -15,6 +15,8 @@ interface Props {
   onDiscard(): void;
   /** `startedAt` is set for timer sessions (they earn the start-timer bonus). */
   onLog(amount: number, startedAt?: number): void;
+  /** Tapping the name opens the Habit editor. */
+  onEdit(): void;
 }
 
 function wholeNumber(text: string): number | null {
@@ -23,7 +25,7 @@ function wholeNumber(text: string): number | null {
 }
 
 /** One Habit on Today: timer for minutes, a number for pages/reps, one tap for "done". */
-export function HabitCard({ habit, doneThisWeek, startedAt, blocked, onStart, onDiscard, onLog }: Props) {
+export function HabitCard({ habit, doneThisWeek, startedAt, blocked, onStart, onDiscard, onLog, onEdit }: Props) {
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
   const amount = wholeNumber(amountText);
@@ -120,7 +122,9 @@ export function HabitCard({ habit, doneThisWeek, startedAt, blocked, onStart, on
 
   return (
     <View style={styles.card}>
-      <Text style={styles.name}>{habit.name}</Text>
+      <Text style={styles.name} onPress={onEdit} accessibilityRole="link">
+        {habit.name} ✎
+      </Text>
       <Text>
         {doneThisWeek}/{habit.weeklyTarget} this week
       </Text>
