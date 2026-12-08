@@ -131,11 +131,37 @@ describe('a Goal finishes when its target is reached', () => {
   test('a removed Goal refuses Activities too', () => {
     expect(() => session({ ...spanish, removed: true }, 5)).toThrow('This Goal was removed');
   });
+});
 
-  test('an Action Goal finishes with its one Done and a flat 50 XP completion bonus', () => {
-    const signUp: Goal = { ...spanish, id: 'g-5k', measure: 'action', targetMinutes: null };
+describe('an Action Goal: one Done finishes it', () => {
+  const signUp: Goal = {
+    ...spanish,
+    id: 'g-5k',
+    name: 'Sign up for a 5K',
+    measure: 'action',
+    targetMinutes: null,
+    stats: evenShares([STAT_IDS.fitness, STAT_IDS.social]),
+  };
+  const done = (goal: Goal) => session(goal, 1, [], false);
 
-    expect(session(signUp, 1, [], false).finishedGoal?.completionBonusXp).toBe(50);
+  test('it needs a name and 1–2 Stats, but no target', () => {
+    expect(validateGoal(signUp)).toEqual([]);
+    expect(validateGoal({ ...signUp, name: '' })).toEqual(['Give the Goal a name']);
+    expect(validateGoal({ ...signUp, stats: [] })).toEqual(['Pick 1 or 2 Stats']);
+  });
+
+  test('Done gives 15 XP split across its Stats, 3 bonus XP and a 50 XP completion bonus, once', () => {
+    const logged = done(signUp);
+
+    expect(logged.activity.xp).toEqual({ [STAT_IDS.fitness]: 8, [STAT_IDS.social]: 7 });
+    expect(logged.goalBonusXp).toBe(3);
+    expect(logged.finishedGoal).toMatchObject({ id: signUp.id, finishedAt: NOW, completionBonusXp: 50 });
+    const after = { stats: logged.stats, activities: [logged.activity], goals: [logged.finishedGoal!] };
+    expect(overallXp(after)).toBe(15 + 3 + 50);
+  });
+
+  test('a finished Action Goal refuses further Done', () => {
+    expect(() => done(done(signUp).finishedGoal!)).toThrow('This Goal is finished');
   });
 });
 
