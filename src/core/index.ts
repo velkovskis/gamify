@@ -10,3 +10,4 @@ export * from './misses';
 export * from './habit';
 export * from './reminders';
 export * from './backup';
+export * from './rewards';
