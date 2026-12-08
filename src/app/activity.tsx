@@ -37,7 +37,7 @@ export default function ActivityScreen() {
   const [amountText, setAmountText] = useState(existing ? String(existing.amount) : '');
   if (!habit) return null;
 
-  const done = habit.unit === 'done';
+  const done = habit.measure === 'action';
   const parsed = Number(amountText);
   const amount = done ? 1 : amountText.trim() && isLoggableAmount(parsed) ? parsed : null;
   const recent = state.activities
@@ -75,7 +75,7 @@ export default function ActivityScreen() {
 
   function submit() {
     if (amount === null) return;
-    if (habit!.unit === 'minutes') confirmLongActivity(amount, () => commit(amount));
+    if (!done) confirmLongActivity(amount, () => commit(amount));
     else commit(amount);
   }
 
@@ -114,7 +114,7 @@ export default function ActivityScreen() {
 
       {!done && (
         <>
-          <Text style={styles.label}>How many {habit.unit}?</Text>
+          <Text style={styles.label}>How many minutes?</Text>
           <TextInput style={styles.input} keyboardType="number-pad" value={amountText} onChangeText={setAmountText} />
         </>
       )}
@@ -128,7 +128,7 @@ export default function ActivityScreen() {
           {recent.map((a) => (
             <Button
               key={a.id}
-              title={`${weekday(a.occurredAt, 'short')}: ${amountLabel(habit.unit, a.amount)} · +${totalXp(a.xp)} XP`}
+              title={`${weekday(a.occurredAt, 'short')}: ${amountLabel(habit.measure, a.amount)} · +${totalXp(a.xp)} XP`}
               onPress={() => router.push(`/activity?id=${a.id}`)}
             />
           ))}

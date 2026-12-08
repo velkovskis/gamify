@@ -5,13 +5,13 @@ import { Button, StyleSheet, Text } from 'react-native';
 
 import { Screen } from '../../components/Screen';
 import { HabitCard } from '../../components/HabitCard';
-import { celebrateLevelUps, confirmLongActivity, warnFewerHabits } from '../../components/alerts';
+import { celebrateLevelUps, confirmLongActivity, confirmRemoveHabit, warnFewerHabits } from '../../components/alerts';
 import {
   daysDone,
   habitFromTemplate,
   logActivity,
   needsOnboarding,
-  TEMPLATES,
+  templatesToAdd,
   unseenWeeks,
   warnsOnNewHabit,
   type Habit,
@@ -67,6 +67,10 @@ export default function TodayScreen() {
     if (warn) warnFewerHabits(template.name);
   }
 
+  async function remove(habit: Habit) {
+    await save({ habits: [{ ...habit, archived: true, updatedAt: Date.now() }] });
+  }
+
   if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
 
   return (
@@ -83,11 +87,12 @@ export default function TodayScreen() {
           onLog={(amount, startedAt) => onLog(habit, amount, startedAt)}
           onEdit={() => router.push(`/habit?id=${habit.id}`)}
           onPastActivities={() => router.push(`/activity?habitId=${habit.id}`)}
+          onRemove={() => confirmRemoveHabit(habit.name, () => remove(habit))}
         />
       ))}
       <Text style={styles.heading}>Add a Habit</Text>
       <Button title="+ New Habit" onPress={() => router.push('/habit')} />
-      {TEMPLATES.map((template) => (
+      {templatesToAdd(state.habits).map((template) => (
         <Button key={template.id} title={`+ ${template.name}`} onPress={() => add(template)} />
       ))}
     </Screen>

@@ -24,3 +24,11 @@ export function confirmLongActivity(minutes: number, save: () => void) {
 export function warnFewerHabits(habitName: string) {
   Alert.alert(`${habitName} added`, 'Starting with fewer Habits makes them stick.');
 }
+
+/** "Remove" = archive: the Habit leaves Today and stops counting Misses; its XP stays. Runs `remove` after a confirm. */
+export function confirmRemoveHabit(habitName: string, remove: () => void) {
+  Alert.alert(`Remove ${habitName}?`, 'It leaves Today and stops counting Misses. The XP it earned stays on your Stats.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Remove', style: 'destructive', onPress: remove },
+  ]);
+}

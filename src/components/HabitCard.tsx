@@ -17,6 +17,8 @@ interface Props {
   onLog(amount: number, startedAt?: number): void;
   /** Tapping the name opens the Habit editor. */
   onEdit(): void;
+  /** Removes (archives) the Habit, after a confirm. */
+  onRemove(): void;
   /** Opens manual logging for the last few days, where mistaken Activities can be fixed. */
   onPastActivities(): void;
 }
@@ -27,7 +29,7 @@ function loggable(text: string): number | null {
   return text.trim() !== '' && isLoggableAmount(n) ? n : null;
 }
 
-/** One Habit on Today: timer for minutes, a number for pages/reps, one tap for "done". */
+/** One Habit on Today: timer and Minimum for a Timed Habit, one tap "Done" for an Action. */
 export function HabitCard({
   habit,
   daysDone,
@@ -38,6 +40,7 @@ export function HabitCard({
   onLog,
   onEdit,
   onPastActivities,
+  onRemove,
 }: Props) {
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
@@ -45,37 +48,14 @@ export function HabitCard({
 
   const minimum = (
     <Button
-      title={`Do the Minimum (${amountLabel(habit.unit, habit.minimumAmount)})`}
+      title={`Do the Minimum (${amountLabel('timed', habit.minimumAmount)})`}
       disabled={startedAt !== null}
       onPress={() => onLog(habit.minimumAmount)}
     />
   );
 
   function body() {
-    if (habit.unit === 'done') return <Button title="Done" onPress={() => onLog(1)} />;
-
-    if (habit.unit !== 'minutes') {
-      return (
-        <>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            placeholder={`How many ${habit.unit}?`}
-            value={amountText}
-            onChangeText={setAmountText}
-          />
-          <Button
-            title="Log"
-            disabled={!amount}
-            onPress={() => {
-              onLog(amount!);
-              setAmountText('');
-            }}
-          />
-          {minimum}
-        </>
-      );
-    }
+    if (habit.measure === 'action') return <Button title="Done" onPress={() => onLog(1)} />;
 
     if (startedAt !== null && stoppedAt !== null) {
       const measured = timedMinutes(startedAt, stoppedAt);
@@ -86,10 +66,10 @@ export function HabitCard({
       };
       return (
         <>
-          <Text>Timed {amountLabel('minutes', measured)}. Trim it if the timer ran too long:</Text>
+          <Text>Timed {amountLabel('timed', measured)}. Trim it if the timer ran too long:</Text>
           <TextInput style={styles.input} keyboardType="number-pad" value={amountText} onChangeText={setAmountText} />
           <Button
-            title={trimmed === null ? 'Save' : `Save ${amountLabel('minutes', trimmed)}`}
+            title={trimmed === null ? 'Save' : `Save ${amountLabel('timed', trimmed)}`}
             disabled={!isLoggableAmount(trimmed ?? 0)}
             onPress={() => {
               onLog(trimmed!, startedAt);
@@ -142,6 +122,7 @@ export function HabitCard({
       </Text>
       {body()}
       <Button title="Add or fix past Activities" color="#868e96" onPress={onPastActivities} />
+      <Button title="Remove" color="#c92a2a" onPress={onRemove} />
     </View>
   );
 }
