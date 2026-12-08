@@ -2,8 +2,12 @@ import type { Activity, GameState, Goal, Habit, Millis } from './types';
 import { dateKey, dayStart, fromDateKey } from './week';
 import { ACTION_GOAL_COMPLETION_BONUS_XP, TIMED_GOAL_COMPLETION_BONUS, XP_PER } from './xp';
 
-/** Why the Goal can't be saved, as messages for the editor; empty when it's valid. `game` is the saved state, for the link rules. */
+/** Why the Goal can't be saved, as messages for the editor; empty when it's valid. `game` is the saved state, for the link rules and edits. */
 export function validateGoal(goal: Goal, game: Pick<GameState, 'habits' | 'goals'>): string[] {
+  const stored = game.goals.find((g) => g.id === goal.id);
+  // Its bonus is earned exactly once, and its progress always means the same thing.
+  if (stored && stored.finishedAt !== null) return ["A finished Goal can't be edited"];
+  if (stored && stored.measure !== goal.measure) return ["The Measure can't be changed"];
   const errors: string[] = [];
   if (!goal.name.trim()) errors.push('Give the Goal a name');
   const target = goal.targetMinutes ?? NaN;

@@ -1,32 +1,43 @@
 import { randomUUID } from 'expo-crypto';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { hours } from '../components/GoalCard';
 import { NumberInput } from '../components/NumberInput';
 import { Screen } from '../components/Screen';
-import { evenShares, linkableHabits, validateGoal, type Goal, type Measure } from '../core';
+import { celebrate, confirmRemoveGoal } from '../components/alerts';
+import { evenShares, finishIfReached, linkableHabits, measureName, validateGoal, type Goal, type Measure } from '../core';
 import { useGame } from '../storage/GameStore';
 
 /** A standalone Goal holds at most this many Stats; picking them splits its XP evenly, like a Habit. */
 const MAX_STATS = 2;
 
-/** Goal editor: creates a Timed or Action Goal (Measure is fixed once saved); a Timed Goal can link to a Timed Habit instead of picking Stats. */
+/**
+ * Goal editor: `/goal` creates a Timed or Action Goal, `/goal?id=<id>` edits an open one (its Measure stays fixed).
+ * A Timed Goal can link to a Timed Habit instead of picking Stats.
+ */
 export default function GoalEditor() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const { state, save } = useGame();
+  const existing = state.goals.find((g) => g.id === id);
+  const existingStatIds = existing?.stats.map((s) => s.statId) ?? [];
+  const shownHours = existing?.targetMinutes ? hours(existing.targetMinutes) : '';
   // Inputs stay strings while typing; validateGoal judges the parsed values on save.
-  const [form, setForm] = useState({
-    name: '',
-    measure: 'timed' as Measure,
-    targetHours: '',
-    deadline: '',
-    statIds: [] as string[],
-  });
+  const [form, setForm] = useState(() => ({
+    name: existing?.name ?? '',
+    measure: existing?.measure ?? ('timed' as Measure),
+    targetHours: shownHours,
+    deadline: existing?.deadline ?? '',
+    statIds: existingStatIds,
+  }));
   const [errors, setErrors] = useState<string[]>([]);
   // A linked Goal takes its Stat XP through the Habit, so it picks a Habit instead of Stats. Only Timed Goals link.
-  const [pickedHabitId, setHabitId] = useState<string | null>(null);
+  const [pickedHabitId, setHabitId] = useState<string | null>(existing?.habitId ?? null);
   const habitId = form.measure === 'timed' ? pickedHabitId : null;
-  const habits = form.measure === 'timed' ? linkableHabits(state) : [];
+  // This Goal's own Habit stays offered, so it can be kept or switched.
+  const others = { habits: state.habits, goals: state.goals.filter((g) => g.id !== existing?.id) };
+  const habits = form.measure === 'timed' ? linkableHabits(others) : [];
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
   function toggleStat(statId: string) {
@@ -37,47 +48,64 @@ export default function GoalEditor() {
 
   async function submit() {
     const now = Date.now();
+    // An unchanged Stat selection keeps the stored split (e.g. a removed Habit's 80/20); a new one splits evenly.
+    const sameStats =
+      form.statIds.length === existingStatIds.length && form.statIds.every((s) => existingStatIds.includes(s));
     const goal: Goal = {
-      id: randomUUID(),
+      ...(existing ?? { id: randomUUID(), createdAt: now, finishedAt: null, removed: false, completionBonusXp: 0 }),
       updatedAt: now,
       name: form.name.trim(),
       measure: form.measure,
+      // An untouched field keeps the exact stored minutes (the field shows them rounded to 0.1 hours).
       // An empty field is NaN, so validation refuses it rather than reading it as 0.
       targetMinutes:
-        form.measure === 'action' ? null : Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
+        form.measure === 'action'
+          ? null
+          : existing && form.targetHours === shownHours
+            ? existing.targetMinutes
+            : Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
       deadline: form.deadline.trim() || null,
       habitId,
-      stats: habitId === null ? evenShares(form.statIds) : [],
-      createdAt: now,
-      finishedAt: null,
-      removed: false,
-      completionBonusXp: 0,
+      stats: habitId !== null ? [] : sameStats && existing ? existing.stats : evenShares(form.statIds),
     };
     const problems = validateGoal(goal, state);
     setErrors(problems);
     if (problems.length) return;
-    await save({ goals: [goal] });
+    // A target lowered to or below the progress finishes the Goal right away, with its bonus and moment.
+    const saved = await save((s) => ({ goals: [finishIfReached(goal, s.activities, now) ?? goal] }));
     router.back();
+    celebrate(saved);
+  }
+
+  function remove(goal: Goal) {
+    confirmRemoveGoal(goal.name, async () => {
+      await save({ goals: [{ ...goal, removed: true, updatedAt: Date.now() }] });
+      router.back();
+    });
   }
 
   return (
     <Screen contentContainerStyle={styles.screen}>
-      <Stack.Screen options={{ headerShown: true, title: 'New Goal' }} />
+      <Stack.Screen options={{ headerShown: true, title: existing ? 'Edit Goal' : 'New Goal' }} />
 
       <Text style={styles.label}>Measure</Text>
-      <View style={styles.row}>
-        {(['timed', 'action'] as const).map((measure) => (
-          <Pressable
-            key={measure}
-            onPress={() => set({ measure })}
-            style={[styles.chip, form.measure === measure && styles.chipOn]}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: form.measure === measure }}
-          >
-            <Text>{measure === 'timed' ? 'Timed' : 'Action'}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {existing ? (
+        <Text>{measureName(form.measure)}</Text>
+      ) : (
+        <View style={styles.row}>
+          {(['timed', 'action'] as const).map((measure) => (
+            <Pressable
+              key={measure}
+              onPress={() => set({ measure })}
+              style={[styles.chip, form.measure === measure && styles.chipOn]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: form.measure === measure }}
+            >
+              <Text>{measureName(measure)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
 
       <Text style={styles.label}>Name</Text>
       <TextInput
@@ -158,6 +186,7 @@ export default function GoalEditor() {
         </Text>
       ))}
       <Button title="Save" onPress={submit} />
+      {existing && <Button title="Remove" color="#c92a2a" onPress={() => remove(existing)} />}
     </Screen>
   );
 }

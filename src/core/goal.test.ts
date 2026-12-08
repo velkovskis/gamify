@@ -2,11 +2,13 @@ import {
   daysDone,
   deadlineLabel,
   evenShares,
+  finishIfReached,
   goalProgress,
   linkableHabits,
   habitFromTemplate,
   logActivity,
   overallXp,
+  removeHabit,
   starterStats,
   STAT_IDS,
   TEMPLATES,
@@ -264,5 +266,74 @@ describe('a Timed Goal linked to a Timed Habit', () => {
 
       expect(validateGoal(signUp, { habits, goals: [] })).toEqual(["An Action Goal can't link to a Habit"]);
     });
+  });
+
+  describe('editing the link, and removing the Habit', () => {
+    const draw = habitFromTemplate(template('draw'), { id: 'h-draw', now: NOW - 1000 });
+    const drawGoal: Goal = { ...guitarGoal, id: 'g-draw', name: 'Fill a sketchbook', habitId: draw.id };
+    const meditate = habitFromTemplate(template('meditate'), { id: 'h-meditate', now: NOW - 1000 });
+    const game = { habits: [guitar, draw, meditate], goals: [guitarGoal, drawGoal] };
+
+    test('switching to a Habit that feeds another open Goal is refused; a free Timed Habit is fine', () => {
+      expect(validateGoal({ ...guitarGoal, habitId: draw.id }, game)).toEqual(['Pick a Timed Habit that feeds no other open Goal']);
+      expect(validateGoal({ ...guitarGoal, habitId: meditate.id }, game)).toEqual([]);
+    });
+
+    test('unlinking needs 1–2 Stats of its own', () => {
+      expect(validateGoal({ ...guitarGoal, habitId: null }, game)).toEqual(['Pick 1 or 2 Stats']);
+      expect(validateGoal({ ...guitarGoal, habitId: null, stats: evenShares([STAT_IDS.creativity]) }, game)).toEqual([]);
+    });
+
+    test("removing the Habit turns its open Goal standalone with the Habit's Stats, startable right away", () => {
+      const removed = removeHabit(guitar, [guitarGoal, drawGoal], NOW);
+
+      expect(removed.habits).toEqual([{ ...guitar, archived: true, updatedAt: NOW }]);
+      expect(removed.goals).toEqual([{ ...guitarGoal, habitId: null, stats: guitar.stats, updatedAt: NOW }]);
+      const standalone = removed.goals[0];
+      expect(validateGoal(standalone, { habits: removed.habits, goals: removed.goals })).toEqual([]);
+      const logged = logActivity(
+        standalone,
+        { stats, activities: [], goals: removed.goals },
+        { id: 'a', amount: 30, occurredAt: NOW, now: NOW, timed: true },
+      );
+      expect(logged.activity).toMatchObject({ habitId: null, goalId: guitarGoal.id, goalBonusXp: 7 });
+      expect(logged.stats.map((s) => [s.id, s.xp])).toEqual([[STAT_IDS.creativity, 35]]);
+    });
+
+    test('removing a Habit whose Goal is finished leaves the Goal as it was', () => {
+      const finished: Goal = { ...guitarGoal, finishedAt: NOW - 500, completionBonusXp: 600 };
+
+      expect(removeHabit(guitar, [finished], NOW).goals).toEqual([]);
+    });
+  });
+});
+
+describe('editing a Goal', () => {
+  test('lowering the target to its progress finishes it right away with the bonus of the new target, once', () => {
+    const toFifty = { ...almost, targetMinutes: 50 };
+
+    expect(finishIfReached({ ...almost, targetMinutes: 51 }, [fiftyMinutes], NOW)).toBeNull();
+    expect(validateGoal(toFifty, { habits: [], goals: [almost] })).toEqual([]);
+    const finished = finishIfReached(toFifty, [fiftyMinutes], NOW)!;
+    expect(finished).toMatchObject({ finishedAt: NOW, completionBonusXp: 10 });
+    expect(finishIfReached(finished, [fiftyMinutes], NOW)).toBeNull();
+    expect(overallXp({ stats: [], activities: [fiftyMinutes], goals: [finished] })).toBe(10 + 10);
+  });
+
+  test("a finished Goal can't be edited, and no Goal's Measure can change", () => {
+    const finished: Goal = { ...almost, finishedAt: NOW - 500, completionBonusXp: 12 };
+
+    expect(validateGoal({ ...finished, name: 'Learn more Spanish' }, { habits: [], goals: [finished] })).toEqual([
+      "A finished Goal can't be edited",
+    ]);
+    expect(validateGoal({ ...spanish, measure: 'action', targetMinutes: null }, { habits: [], goals: [spanish] })).toEqual([
+      "The Measure can't be changed",
+    ]);
+  });
+
+  test('a removed Goal is gone, but the bonus XP it already gave stays in the overall Level', () => {
+    const removed: Goal = { ...almost, removed: true, updatedAt: NOW };
+
+    expect(overallXp({ stats: [], activities: [fiftyMinutes], goals: [removed] })).toBe(10);
   });
 });

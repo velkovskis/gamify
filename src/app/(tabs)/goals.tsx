@@ -33,6 +33,7 @@ export default function GoalsScreen() {
           onDiscard={() => setTimer(null)}
           onLog={(amount, startedAt) => onLog(goal, amount, startedAt)}
           onDone={() => onLog(goal, 1)}
+          onEdit={() => router.push(`/goal?id=${goal.id}`)}
         />
       ))}
       <Button title="+ New Goal" onPress={() => router.push('/goal')} />

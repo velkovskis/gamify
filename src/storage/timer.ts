@@ -42,10 +42,10 @@ function setTimer(timer: RunningTimer | null): void {
 export function useTimer(): [RunningTimer | null, (timer: RunningTimer | null) => void] {
   const { state } = useGame();
   const stored = useSyncExternalStore(subscribe, snapshot);
-  // A timer left on a since-archived Habit or a finished/removed Goal must not block every Start.
+  // A timer left on a since-archived Habit or a finished/removed/since-linked Goal must not block every Start.
   const live =
     stored &&
     (state.habits.some((h) => h.id === stored.habitId && !h.archived) ||
-      state.goals.some((g) => g.id === stored.goalId && !g.removed && g.finishedAt === null));
+      state.goals.some((g) => g.id === stored.goalId && !g.removed && g.finishedAt === null && g.habitId === null));
   return [live ? stored : null, setTimer];
 }

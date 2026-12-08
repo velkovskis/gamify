@@ -55,7 +55,16 @@ export function warnFewerHabits(habitName: string) {
 
 /** "Remove" = archive: the Habit leaves the Habits tab and stops counting Misses; its XP stays. Runs `remove` after a confirm. */
 export function confirmRemoveHabit(habitName: string, remove: () => void) {
-  Alert.alert(`Remove ${habitName}?`, 'It leaves Habits and stops counting Misses. The XP it earned stays on your Stats.', [
+  const message = 'It leaves Habits and stops counting Misses. The XP it earned stays on your Stats. A Goal it feeds stays open on its own.';
+  Alert.alert(`Remove ${habitName}?`, message, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Remove', style: 'destructive', onPress: remove },
+  ]);
+}
+
+/** Removing a Goal: it disappears from the Goals tab; the XP it already gave stays. Runs `remove` after a confirm. */
+export function confirmRemoveGoal(goalName: string, remove: () => void) {
+  Alert.alert(`Remove ${goalName}?`, 'It leaves Goals for good. The XP it already gave stays.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Remove', style: 'destructive', onPress: remove },
   ]);

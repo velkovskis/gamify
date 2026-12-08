@@ -19,6 +19,8 @@ interface Props {
   onLog(amount: number, startedAt: number): void;
   /** Action Goals: one Done finishes it. */
   onDone(): void;
+  /** Opens the Goal editor. */
+  onEdit(): void;
 }
 
 /** Minutes as hours for screens, to one decimal: 90 → "1.5". */
@@ -27,10 +29,12 @@ export function hours(minutes: number): string {
 }
 
 /** One open Goal on the Goals tab: progress toward its target and its own timer (standalone Timed) or Done (standalone Action), and the deadline countdown. */
-export function GoalCard({ goal, progress, now, habitName, startedAt, blocked, onStart, onDiscard, onLog, onDone }: Props) {
+export function GoalCard({ goal, progress, now, habitName, startedAt, blocked, onStart, onDiscard, onLog, onDone, onEdit }: Props) {
   return (
     <View style={styles.card}>
-      <Text style={styles.name}>{goal.name}</Text>
+      <Text style={styles.name} onPress={onEdit} accessibilityRole="link">
+        {goal.name} ✎
+      </Text>
       {goal.measure === 'timed' && (
         <Text>
           {hours(progress)} / {hours(goal.targetMinutes!)} hours
