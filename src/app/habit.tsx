@@ -1,10 +1,13 @@
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Button } from '../components/Button';
 import { Screen } from '../components/Screen';
 import { confirmRemoveHabit, warnFewerHabits } from '../components/alerts';
+import { Chip, ChipRow, Errors, Input, Label } from '../components/form';
+import { themed, type } from '../components/theme';
 import {
   MEASURES,
   measureName,
@@ -20,6 +23,7 @@ import { useGame } from '../storage/GameStore';
 
 /** Habit editor: `/habit` creates from scratch, `/habit?id=<id>` edits. Editing never touches the Habit's Template. */
 export default function HabitEditor() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { state, save } = useGame();
   const existing = state.habits.find((h) => h.id === id);
@@ -67,90 +71,56 @@ export default function HabitEditor() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
+    <Screen contentContainerStyle={{ gap: 8 }}>
       <Stack.Screen options={{ headerShown: true, title: existing ? 'Edit Habit' : 'New Habit' }} />
 
-      <Text style={styles.label}>Name</Text>
-      <TextInput style={styles.input} value={form.name} onChangeText={(name) => set({ name })} placeholder="e.g. Push-ups" />
+      <Label>Name</Label>
+      <Input value={form.name} onChangeText={(name) => set({ name })} placeholder="e.g. Push-ups" />
 
-      <Text style={styles.label}>Measure</Text>
+      <Label>Measure</Label>
       {existing ? (
-        <Text>{measureName(form.measure)}</Text>
+        <Text style={styles.fixed}>{measureName(form.measure)}</Text>
       ) : (
-        <View style={styles.row}>
+        <ChipRow>
           {MEASURES.map((measure) => (
-            <Pressable
-              key={measure}
-              onPress={() => set({ measure })}
-              style={[styles.chip, form.measure === measure && styles.chipOn]}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: form.measure === measure }}
-            >
-              <Text>{measureName(measure)}</Text>
-            </Pressable>
+            <Chip key={measure} role="radio" label={measureName(measure)} selected={form.measure === measure} onPress={() => set({ measure })} />
           ))}
-        </View>
+        </ChipRow>
       )}
 
-      <Text style={styles.label}>Weekly target (days)</Text>
-      <View style={styles.row}>
+      <Label>Weekly target (days)</Label>
+      <ChipRow>
         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <Pressable
-            key={n}
-            onPress={() => set({ weeklyTarget: n })}
-            style={[styles.chip, form.weeklyTarget === n && styles.chipOn]}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: form.weeklyTarget === n }}
-          >
-            <Text>{n}</Text>
-          </Pressable>
+          <Chip key={n} role="radio" label={String(n)} selected={form.weeklyTarget === n} onPress={() => set({ weeklyTarget: n })} />
         ))}
-      </View>
+      </ChipRow>
 
-      <Text style={styles.label}>Stats (pick 1 or 2)</Text>
-      <View style={styles.row}>
-        {state.stats.map((stat) => {
-          const on = form.statIds.includes(stat.id);
-          return (
-            <Pressable
-              key={stat.id}
-              onPress={() => set({ statIds: toggleStat(form.statIds, stat.id) })}
-              style={[styles.chip, on && styles.chipOn]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-            >
-              <Text>{stat.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Label>Stats (pick 1 or 2)</Label>
+      <ChipRow>
+        {state.stats.map((stat) => (
+          <Chip
+            key={stat.id}
+            role="checkbox"
+            label={stat.name}
+            selected={form.statIds.includes(stat.id)}
+            onPress={() => set({ statIds: toggleStat(form.statIds, stat.id) })}
+          />
+        ))}
+      </ChipRow>
 
-      <Text style={styles.label}>Daily reminder (optional)</Text>
-      <TextInput
-        style={styles.input}
+      <Label>Daily reminder (optional)</Label>
+      <Input
         value={form.reminderTime}
         onChangeText={(reminderTime) => set({ reminderTime })}
         placeholder="HH:MM, e.g. 07:30"
         keyboardType="numbers-and-punctuation"
       />
 
-      {errors.map((e) => (
-        <Text key={e} style={styles.error}>
-          {e}
-        </Text>
-      ))}
+      <Errors errors={errors} />
       <Button title="Save" onPress={submit} />
-      {existing && !existing.archived && <Button title="Remove" color="#c92a2a" onPress={() => remove(existing)} />}
+      {existing && !existing.archived && <Button title="Remove" variant="danger" onPress={() => remove(existing)} />}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { gap: 8 },
-  label: { marginTop: 8, fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#f1f3f5' },
-  chipOn: { backgroundColor: '#a5d8ff' },
-  error: { color: '#c92a2a' },
-});
+const useStyles = themed((c) => StyleSheet.create({ fixed: { ...type.body, color: c.onSurface } }));

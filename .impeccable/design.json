@@ -1,0 +1,875 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T23:10:21.482Z",
+  "title": "Design System: Gamify",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Ink-Tinted Paper",
+        "canonical": "#EFEDF8",
+        "tonalRamp": [
+          "#0B0B0E",
+          "#25242A",
+          "#424149",
+          "#616069",
+          "#83818A",
+          "#A5A3AD",
+          "#C9C8D0",
+          "#EFEDF3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card Stock",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "surface-variant": {
+        "role": "neutral",
+        "displayName": "Pad Tint",
+        "canonical": "#E3E0F4",
+        "tonalRamp": [
+          "#0B0A11",
+          "#25232F",
+          "#42404E",
+          "#615F70",
+          "#828092",
+          "#A5A2B4",
+          "#C9C7D6",
+          "#EEEDF8"
+        ]
+      },
+      "on-surface": {
+        "role": "neutral",
+        "displayName": "Wet Ink",
+        "canonical": "#1B1740",
+        "tonalRamp": [
+          "#09081C",
+          "#222040",
+          "#3D3D66",
+          "#5C5B8A",
+          "#7C7DAE",
+          "#9FA0D0",
+          "#C3C5EF",
+          "#ECEDFE"
+        ]
+      },
+      "on-surface-variant": {
+        "role": "neutral",
+        "displayName": "Dry Ink",
+        "canonical": "#57527A",
+        "tonalRamp": [
+          "#0B0819",
+          "#25203C",
+          "#413C60",
+          "#605B83",
+          "#817CA7",
+          "#A39FC9",
+          "#C8C4E8",
+          "#EEECFE"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Slot Line",
+        "canonical": "#7C77AA",
+        "tonalRamp": [
+          "#0B071C",
+          "#241F40",
+          "#413B65",
+          "#5F5A8A",
+          "#807BAE",
+          "#A29ED0",
+          "#C7C4EF",
+          "#EDECFE"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Stamp-Pad Indigo",
+        "canonical": "#2B1FA0",
+        "tonalRamp": [
+          "#060034",
+          "#190B6B",
+          "#2E2B9D",
+          "#474DCB",
+          "#6571F2",
+          "#8C9CFB",
+          "#B9C6FF",
+          "#EAEEFE"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Indigo",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "flood": {
+        "role": "primary",
+        "displayName": "Flood",
+        "canonical": "#2B1FA0",
+        "tonalRamp": [
+          "#060034",
+          "#190B6B",
+          "#2E2B9D",
+          "#474DCB",
+          "#6571F2",
+          "#8C9CFB",
+          "#B9C6FF",
+          "#EAEEFE"
+        ]
+      },
+      "on-flood": {
+        "role": "primary",
+        "displayName": "On Flood",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "on-flood-muted": {
+        "role": "primary",
+        "displayName": "On Flood Muted",
+        "canonical": "#CFCBF5",
+        "tonalRamp": [
+          "#0B0918",
+          "#25213A",
+          "#413D5D",
+          "#605C80",
+          "#817DA3",
+          "#A4A0C5",
+          "#C8C5E5",
+          "#EEECFF"
+        ]
+      },
+      "on-flood-faint": {
+        "role": "primary",
+        "displayName": "On Flood Faint",
+        "canonical": "#5247BD",
+        "tonalRamp": [
+          "#0A0030",
+          "#200D65",
+          "#3A2B95",
+          "#554CC1",
+          "#746FE8",
+          "#9798FD",
+          "#C0C4FC",
+          "#EBEDFF"
+        ]
+      },
+      "primary-container": {
+        "role": "primary",
+        "displayName": "Indigo Wash",
+        "canonical": "#DAD5FA",
+        "tonalRamp": [
+          "#0B0916",
+          "#252137",
+          "#423E59",
+          "#615C7C",
+          "#827D9F",
+          "#A5A0C1",
+          "#C9C5E1",
+          "#EEECFE"
+        ]
+      },
+      "on-primary-container": {
+        "role": "primary",
+        "displayName": "On Indigo Wash",
+        "canonical": "#1F1680",
+        "tonalRamp": [
+          "#050130",
+          "#171561",
+          "#2E3291",
+          "#4853BC",
+          "#6676E3",
+          "#8A9CFE",
+          "#B9C6FD",
+          "#E9EEFF"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Error",
+        "canonical": "#B3261E",
+        "tonalRamp": [
+          "#200000",
+          "#4D0001",
+          "#810103",
+          "#AF241C",
+          "#D84D40",
+          "#FB7767",
+          "#FEB3A8",
+          "#FEE9E6"
+        ]
+      },
+      "ripple": {
+        "role": "neutral",
+        "displayName": "Ripple",
+        "canonical": "rgba(27, 23, 64, 0.12)"
+      },
+      "on-ink": {
+        "role": "neutral",
+        "displayName": "On Ink",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "ink-fitness": {
+        "role": "secondary",
+        "displayName": "Fitness Red",
+        "canonical": "#C8322B",
+        "tonalRamp": [
+          "#200000",
+          "#4D0002",
+          "#800207",
+          "#B31A19",
+          "#DC473D",
+          "#FF7365",
+          "#FEB3A9",
+          "#FFE9E5"
+        ]
+      },
+      "ink-knowledge": {
+        "role": "secondary",
+        "displayName": "Knowledge Blue",
+        "canonical": "#1F5FBF",
+        "tonalRamp": [
+          "#000828",
+          "#002157",
+          "#043D8B",
+          "#1D5CBB",
+          "#4180E2",
+          "#6DA5FD",
+          "#ABCBFC",
+          "#E5EFFE"
+        ]
+      },
+      "ink-creativity": {
+        "role": "secondary",
+        "displayName": "Creativity Violet",
+        "canonical": "#9C2FB0",
+        "tonalRamp": [
+          "#19001E",
+          "#3E0049",
+          "#690279",
+          "#9224A6",
+          "#B74DCB",
+          "#D977EC",
+          "#F1ACFE",
+          "#FAE7FE"
+        ]
+      },
+      "ink-wellbeing": {
+        "role": "secondary",
+        "displayName": "Wellbeing Green",
+        "canonical": "#1B7F52",
+        "tonalRamp": [
+          "#001006",
+          "#002E19",
+          "#024F30",
+          "#077448",
+          "#3B9668",
+          "#67B98C",
+          "#97DBB4",
+          "#CCFCDF"
+        ]
+      },
+      "ink-social": {
+        "role": "secondary",
+        "displayName": "Social Orange",
+        "canonical": "#C84B0C",
+        "tonalRamp": [
+          "#1B0400",
+          "#431301",
+          "#712602",
+          "#A23B07",
+          "#D3551D",
+          "#FB7A47",
+          "#FEB59A",
+          "#FFEAE2"
+        ]
+      },
+      "ink-overall": {
+        "role": "secondary",
+        "displayName": "Overall Gold",
+        "canonical": "#D99E00",
+        "tonalRamp": [
+          "#130A00",
+          "#322200",
+          "#563D00",
+          "#7E5A02",
+          "#A77907",
+          "#D29A16",
+          "#FABE40",
+          "#FFECCC"
+        ]
+      },
+      "background-dark": {
+        "role": "neutral",
+        "displayName": "Ink-Tinted Paper (dark)",
+        "canonical": "#121026",
+        "tonalRamp": [
+          "#0A0A15",
+          "#232335",
+          "#403F57",
+          "#5E5E79",
+          "#7F7F9C",
+          "#A2A2BE",
+          "#C6C6DF",
+          "#ECEDFE"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Card Stock (dark)",
+        "canonical": "#1D1A3A",
+        "tonalRamp": [
+          "#0A0918",
+          "#23213B",
+          "#3F3E5E",
+          "#5E5D82",
+          "#7E7EA5",
+          "#A1A1C7",
+          "#C5C6E7",
+          "#ECEDFF"
+        ]
+      },
+      "surface-variant-dark": {
+        "role": "neutral",
+        "displayName": "Pad Tint (dark)",
+        "canonical": "#2A2652",
+        "tonalRamp": [
+          "#0A081C",
+          "#222041",
+          "#3E3C66",
+          "#5C5B8B",
+          "#7D7CAF",
+          "#A09FD1",
+          "#C4C4F0",
+          "#ECEDFF"
+        ]
+      },
+      "on-surface-dark": {
+        "role": "neutral",
+        "displayName": "Wet Ink (dark)",
+        "canonical": "#ECEAFB",
+        "tonalRamp": [
+          "#0B0A10",
+          "#25242D",
+          "#42404D",
+          "#615F6D",
+          "#82808F",
+          "#A5A3B2",
+          "#C9C7D4",
+          "#EEEDF6"
+        ]
+      },
+      "on-surface-variant-dark": {
+        "role": "neutral",
+        "displayName": "Dry Ink (dark)",
+        "canonical": "#B4AFD6",
+        "tonalRamp": [
+          "#0B0917",
+          "#252138",
+          "#423D5B",
+          "#615C7E",
+          "#827DA1",
+          "#A4A0C3",
+          "#C9C5E4",
+          "#EEECFF"
+        ]
+      },
+      "outline-dark": {
+        "role": "neutral",
+        "displayName": "Slot Line (dark)",
+        "canonical": "#6F6A9C",
+        "tonalRamp": [
+          "#0B071C",
+          "#241F40",
+          "#403B65",
+          "#5F5A8A",
+          "#807BAE",
+          "#A29ED0",
+          "#C7C4EF",
+          "#EDECFE"
+        ]
+      },
+      "primary-dark": {
+        "role": "primary",
+        "displayName": "Stamp-Pad Indigo (dark)",
+        "canonical": "#B9B0FF",
+        "tonalRamp": [
+          "#0C0523",
+          "#251B4C",
+          "#413674",
+          "#60559B",
+          "#8076C0",
+          "#A39AE1",
+          "#C7C1FF",
+          "#EDECFE"
+        ]
+      },
+      "on-primary-dark": {
+        "role": "primary",
+        "displayName": "On Indigo (dark)",
+        "canonical": "#1A1266",
+        "tonalRamp": [
+          "#06042A",
+          "#1A1A57",
+          "#323783",
+          "#4E57AD",
+          "#6D79D3",
+          "#909DF4",
+          "#BBC6FD",
+          "#EAEEFF"
+        ]
+      },
+      "flood-dark": {
+        "role": "primary",
+        "displayName": "Flood (dark)",
+        "canonical": "#3A2FB0",
+        "tonalRamp": [
+          "#070031",
+          "#1C096B",
+          "#33299D",
+          "#4D4BCB",
+          "#6A6FF2",
+          "#909BFB",
+          "#BCC5FE",
+          "#EAEDFE"
+        ]
+      },
+      "on-flood-dark": {
+        "role": "primary",
+        "displayName": "On Flood (dark)",
+        "canonical": "#E4E0FF",
+        "tonalRamp": [
+          "#0B0914",
+          "#252234",
+          "#423E55",
+          "#615D78",
+          "#827E9A",
+          "#A5A1BC",
+          "#C9C6DD",
+          "#EEECFD"
+        ]
+      },
+      "on-flood-muted-dark": {
+        "role": "primary",
+        "displayName": "On Flood Muted (dark)",
+        "canonical": "#B4AFD6",
+        "tonalRamp": [
+          "#0B0917",
+          "#252138",
+          "#423D5B",
+          "#615C7E",
+          "#827DA1",
+          "#A4A0C3",
+          "#C9C5E4",
+          "#EEECFF"
+        ]
+      },
+      "on-flood-faint-dark": {
+        "role": "primary",
+        "displayName": "On Flood Faint (dark)",
+        "canonical": "#5A50CC",
+        "tonalRamp": [
+          "#0A0031",
+          "#210A67",
+          "#392998",
+          "#554AC4",
+          "#736EEB",
+          "#9799FB",
+          "#BFC3FE",
+          "#EBEDFE"
+        ]
+      },
+      "primary-container-dark": {
+        "role": "primary",
+        "displayName": "Indigo Wash (dark)",
+        "canonical": "#3A2FB0",
+        "tonalRamp": [
+          "#070031",
+          "#1C096B",
+          "#33299D",
+          "#4D4BCB",
+          "#6A6FF2",
+          "#909BFB",
+          "#BCC5FE",
+          "#EAEDFE"
+        ]
+      },
+      "on-primary-container-dark": {
+        "role": "primary",
+        "displayName": "On Indigo Wash (dark)",
+        "canonical": "#E4E0FF",
+        "tonalRamp": [
+          "#0B0914",
+          "#252234",
+          "#423E55",
+          "#615D78",
+          "#827E9A",
+          "#A5A1BC",
+          "#C9C6DD",
+          "#EEECFD"
+        ]
+      },
+      "error-dark": {
+        "role": "error",
+        "displayName": "Error (dark)",
+        "canonical": "#FFB4AB",
+        "tonalRamp": [
+          "#1B0302",
+          "#411512",
+          "#672F2A",
+          "#8D4C46",
+          "#B16D66",
+          "#D49189",
+          "#F3B9B1",
+          "#FFE9E6"
+        ]
+      },
+      "ripple-dark": {
+        "role": "neutral",
+        "displayName": "Ripple (dark)",
+        "canonical": "rgba(236, 234, 251, 0.16)"
+      },
+      "on-ink-dark": {
+        "role": "neutral",
+        "displayName": "On Ink (dark)",
+        "canonical": "#121026",
+        "tonalRamp": [
+          "#0A0A15",
+          "#232335",
+          "#403F57",
+          "#5E5E79",
+          "#7F7F9C",
+          "#A2A2BE",
+          "#C6C6DF",
+          "#ECEDFE"
+        ]
+      },
+      "ink-fitness-dark": {
+        "role": "secondary",
+        "displayName": "Fitness Red (dark)",
+        "canonical": "#FF8A80",
+        "tonalRamp": [
+          "#200000",
+          "#4C0205",
+          "#791818",
+          "#A33833",
+          "#C95B54",
+          "#EC8279",
+          "#FDB4AC",
+          "#FFE9E6"
+        ]
+      },
+      "ink-knowledge-dark": {
+        "role": "secondary",
+        "displayName": "Knowledge Blue (dark)",
+        "canonical": "#8FB4FF",
+        "tonalRamp": [
+          "#010825",
+          "#0D2150",
+          "#243E7A",
+          "#3F5EA2",
+          "#5F80C7",
+          "#83A4E8",
+          "#AFC9FE",
+          "#E6EFFF"
+        ]
+      },
+      "ink-creativity-dark": {
+        "role": "secondary",
+        "displayName": "Creativity Violet (dark)",
+        "canonical": "#E29BF2",
+        "tonalRamp": [
+          "#18001E",
+          "#3B0945",
+          "#5F246C",
+          "#834292",
+          "#A764B6",
+          "#C989D7",
+          "#E9B2F6",
+          "#FAE7FE"
+        ]
+      },
+      "ink-wellbeing-dark": {
+        "role": "secondary",
+        "displayName": "Wellbeing Green (dark)",
+        "canonical": "#6FD9A6",
+        "tonalRamp": [
+          "#001006",
+          "#002E1B",
+          "#014F33",
+          "#05744C",
+          "#27986A",
+          "#5BBB8D",
+          "#8FDDB5",
+          "#C7FDE0"
+        ]
+      },
+      "ink-social-dark": {
+        "role": "secondary",
+        "displayName": "Social Orange (dark)",
+        "canonical": "#FFA24D",
+        "tonalRamp": [
+          "#170700",
+          "#3A1C00",
+          "#633400",
+          "#8F4F02",
+          "#BE6A06",
+          "#E78C33",
+          "#FDB87F",
+          "#FFEBDB"
+        ]
+      },
+      "ink-overall-dark": {
+        "role": "secondary",
+        "displayName": "Overall Gold (dark)",
+        "canonical": "#F5C542",
+        "tonalRamp": [
+          "#110B00",
+          "#302300",
+          "#523F06",
+          "#795D01",
+          "#A17D04",
+          "#CA9E13",
+          "#F2C23E",
+          "#FFEDC4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Large condensed numerals; enlarged to 88/96 for the XP earned total."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Tab screen titles; with numeral, the elapsed minutes of a running timer."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card names, pushed-screen titles, the overall Level row."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Stat names in level rows."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and field text."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Card meta lines, unselected chips, error lines."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Button labels, field labels, selected chips; 12/16 in the navigation bar."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Spread onto another step wherever minutes, XP or a Level number is printed."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "stamp-land",
+        "value": "240ms cubic-bezier(0.16, 1, 0.3, 1), 150ms delay; scale 1.5 to 1",
+        "purpose": "The large stamp coming down on XP earned. Source: Easing.out(Easing.exp). Skipped under reduce motion."
+      },
+      {
+        "name": "stamp-press",
+        "value": "300ms cubic-bezier(0.16, 1, 0.3, 1), after stamp-land; 6px ink ring, scale 1 to 1.25, opacity 0.5 to 0",
+        "purpose": "The ring of ink pressed outward once the stamp has landed. Skipped under reduce motion."
+      },
+      {
+        "name": "pressed",
+        "value": "opacity 0.8 plus Android ripple",
+        "purpose": "Press feedback on buttons; chips use the ripple alone."
+      },
+      {
+        "name": "disabled",
+        "value": "opacity 0.38",
+        "purpose": "Disabled buttons."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Filled Button",
+      "kind": "button",
+      "refersTo": "button-filled",
+      "description": "A screen's or card's main action: Start, Done, Save.",
+      "html": "<button class=\"ds-btn-filled\">Start</button>",
+      "css": ".ds-btn-filled { min-height: 48px; border: none; border-radius: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; padding: 0 24px; background: #2B1FA0; color: #FFFFFF; } .ds-btn-filled:hover, .ds-btn-filled:active { opacity: 0.8; } .ds-btn-filled:focus-visible { outline: 2px solid #2B1FA0; outline-offset: 2px; } .ds-btn-filled:disabled { opacity: 0.38; }"
+    },
+    {
+      "name": "Tonal Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn-tonal\">Add a Reward</button>",
+      "css": ".ds-btn-tonal { min-height: 48px; border: none; border-radius: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; padding: 0 24px; background: #DAD5FA; color: #1F1680; } .ds-btn-tonal:hover, .ds-btn-tonal:active { opacity: 0.8; } .ds-btn-tonal:focus-visible { outline: 2px solid #2B1FA0; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text and Danger Buttons",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Quiet actions (Edit, Settings) and destructive ones (Remove, Delete).",
+      "html": "<button class=\"ds-btn-text\">Edit</button><button class=\"ds-btn-text ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-text { min-height: 48px; border: none; border-radius: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; padding: 0 12px; background: transparent; color: #2B1FA0; } .ds-btn-danger { color: #B3261E; } .ds-btn-text:hover, .ds-btn-text:active { opacity: 0.8; } .ds-btn-text:focus-visible { outline: 2px solid #2B1FA0; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The app's one text field with its label; focus thickens the border in indigo without moving the text.",
+      "html": "<label class=\"ds-field-label\" for=\"ds-field-name\">Name</label><input id=\"ds-field-name\" class=\"ds-field\" placeholder=\"Morning run\">",
+      "css": ".ds-field-label { display: block; margin-bottom: 4px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; color: #1B1740; } .ds-field { box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #7C77AA; border-radius: 8px; background: #FFFFFF; color: #1B1740; caret-color: #2B1FA0; font-family: Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; } .ds-field::placeholder { color: #57527A; } .ds-field:focus, .ds-field:focus-visible { outline: none; border: 2px solid #2B1FA0; padding: 7px 11px; }"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Radio, checkbox or action chips; the selected one takes the indigo wash.",
+      "html": "<div class=\"ds-chip-row\"><button class=\"ds-chip\">Timed</button><button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">Action</button></div>",
+      "css": ".ds-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ds-chip { min-height: 40px; min-width: 40px; padding: 0 12px; border: 1px solid #7C77AA; border-radius: 8px; background: transparent; color: #1B1740; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; cursor: pointer; } .ds-chip-on { border-color: #2B1FA0; background: #DAD5FA; color: #1F1680; font-weight: 600; } .ds-chip:hover { background: rgba(27, 23, 64, 0.12); } .ds-chip-on:hover { background: #DAD5FA; opacity: 0.8; } .ds-chip:focus-visible { outline: 2px solid #2B1FA0; outline-offset: 2px; }"
+    },
+    {
+      "name": "Stamps",
+      "kind": "custom",
+      "refersTo": "stamp-done",
+      "description": "The signature: one slot per day of a Weekly target. Done (one solid disc in the Stat ink, upright), pale (a forgiven Miss), open (dashed).",
+      "html": "<div class=\"ds-stamps-row\" style=\"--ink: #C8322B; --on: #FFFFFF\"><div class=\"ds-stamps-s\"><span>M</span></div><div class=\"ds-stamps-s\"><span>W</span></div><div class=\"ds-stamps-s ds-stamps-pale\"><span>T</span></div><div class=\"ds-stamps-s ds-stamps-open\"></div><div class=\"ds-stamps-s ds-stamps-open\"></div></div>",
+      "css": ".ds-stamps-row { display: flex; flex-wrap: wrap; gap: 4px; } .ds-stamps-s { position: relative; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Roboto Condensed', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; line-height: 15px; color: var(--on); } .ds-stamps-s::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); } .ds-stamps-s span { position: relative; } .ds-stamps-open { border-style: dashed; } .ds-stamps-open::before { display: none; } .ds-stamps-pale { border-color: #7C77AA; color: #1F1680; } .ds-stamps-pale::before { background: #DAD5FA; } .ds-stamps-open { border-color: #7C77AA; }"
+    },
+    {
+      "name": "Habit Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One Habit: name, days this week, the stamp row, and the main action at the right edge.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-name\">Reach out to a friend</div><div class=\"ds-card-meta\">1/2 days this week</div><div class=\"ds-card-body\"><div class=\"ds-card-row\" style=\"--ink: #C84B0C; --on: #FFFFFF\"><div class=\"ds-card-s\"><span>T</span></div><div class=\"ds-card-s ds-card-open\"></div></div><button class=\"ds-card-btn\">Done</button></div></div>",
+      "css": ".ds-card { padding: 16px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px; font-family: Roboto, system-ui, sans-serif; } .ds-card-name { font-size: 22px; line-height: 28px; font-weight: 700; color: #1B1740; } .ds-card-meta { font-size: 14px; line-height: 20px; color: #57527A; } .ds-card-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; } .ds-card-row { display: flex; flex-wrap: wrap; gap: 4px; } .ds-card-s { position: relative; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Roboto Condensed', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; line-height: 15px; color: var(--on); } .ds-card-s::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); } .ds-card-s span { position: relative; } .ds-card-open { border-style: dashed; } .ds-card-open::before { display: none; } .ds-card-open { border-color: #7C77AA; } .ds-card-btn { min-height: 48px; border: none; border-radius: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; padding: 0 24px; background: #2B1FA0; color: #FFFFFF; } .ds-card-btn:hover, .ds-card-btn:active { opacity: 0.8; } .ds-card-btn:focus-visible { outline: 2px solid #2B1FA0; outline-offset: 2px; }"
+    },
+    {
+      "name": "Flooded Card (running timer)",
+      "kind": "card",
+      "refersTo": "card-flood",
+      "description": "A running timer floods its card indigo; text, stamps and the Stop button switch to the flood set.",
+      "html": "<div class=\"ds-flood\"><div class=\"ds-flood-name\">Run</div><div class=\"ds-flood-meta\">1/3 days this week</div><div class=\"ds-flood-row\" style=\"--ink: #FFFFFF; --on: #2B1FA0\"><div class=\"ds-flood-s\"><span>T</span></div><div class=\"ds-flood-s ds-flood-open\"></div><div class=\"ds-flood-s ds-flood-open\"></div></div><div class=\"ds-flood-timer\"><div><div class=\"ds-flood-minutes\">31 minutes</div><div class=\"ds-flood-meta\">Timing since 12:30:10</div></div><button class=\"ds-flood-btn\">Stop</button></div></div>",
+      "css": ".ds-flood { padding: 16px; border-radius: 16px; background: #2B1FA0; display: flex; flex-direction: column; gap: 4px; font-family: Roboto, system-ui, sans-serif; } .ds-flood-name { font-size: 22px; line-height: 28px; font-weight: 700; color: #FFFFFF; } .ds-flood-meta { font-size: 14px; line-height: 20px; color: #CFCBF5; } .ds-flood-row { display: flex; flex-wrap: wrap; gap: 4px; } .ds-flood-s { position: relative; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Roboto Condensed', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; line-height: 15px; color: var(--on); } .ds-flood-s::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); } .ds-flood-s span { position: relative; } .ds-flood-open { border-style: dashed; } .ds-flood-open::before { display: none; } .ds-flood-row { margin-top: 8px; } .ds-flood-open { border-color: #CFCBF5; } .ds-flood-timer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; } .ds-flood-minutes { font-family: 'Roboto Condensed', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 28px; line-height: 36px; color: #FFFFFF; } .ds-flood-btn { min-height: 48px; border: none; border-radius: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; padding: 0 24px; background: #FFFFFF; color: #2B1FA0; } .ds-flood-btn:hover, .ds-flood-btn:active { opacity: 0.8; } .ds-flood-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Level Row",
+      "kind": "custom",
+      "refersTo": "bar-fill",
+      "description": "A Level stamped in its Stat ink, with XP toward the next Level on a bar in the same ink.",
+      "html": "<div class=\"ds-level\" style=\"--ink: #1F5FBF\"><div class=\"ds-level-stamp\"><span>4</span></div><div class=\"ds-level-main\"><div class=\"ds-level-line\"><span class=\"ds-level-name\">Knowledge · Level 4</span><span class=\"ds-level-xp\">120/400 XP</span></div><div class=\"ds-level-track\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"400\" aria-valuenow=\"120\"><div class=\"ds-level-fill\" style=\"width: 30%\"></div></div></div></div>",
+      "css": ".ds-level { display: flex; align-items: center; gap: 12px; font-family: Roboto, system-ui, sans-serif; } .ds-level-stamp { position: relative; flex: none; width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Roboto Condensed', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 18px; line-height: 22px; color: #FFFFFF; } .ds-level-stamp::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); } .ds-level-stamp span { position: relative; } .ds-level-main { flex: 1; display: flex; flex-direction: column; gap: 6px; } .ds-level-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; } .ds-level-name { font-size: 16px; line-height: 24px; font-weight: 600; color: #1B1740; } .ds-level-xp { font-family: 'Roboto Condensed', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; line-height: 20px; color: #57527A; } .ds-level-track { height: 8px; border-radius: 4px; overflow: hidden; box-sizing: border-box; background: #E3E0F4; border: 1px solid #7C77AA; } .ds-level-fill { height: 100%; border-radius: 4px; background: var(--ink); }"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Material navigation bar, 80 high: three destinations, the active one on an indigo pill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-on\" href=\"#\" aria-current=\"page\"><span class=\"ds-nav-pill\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"10\" cy=\"10\" r=\"9\"/><path d=\"M6 10.5l2.5 2.5 5-5.5\"/></svg></span>Habits</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 0v20M4 1h9a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H4\"/></svg></span>Goals</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"10\" cy=\"5\" r=\"4\"/><path d=\"M2 20v-1a8 8 0 0 1 16 0v1\"/></svg></span>Profile</a></nav>",
+      "css": ".ds-nav { display: flex; height: 80px; background: #E3E0F4; font-family: Roboto, system-ui, sans-serif; } .ds-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 12px; text-decoration: none; font-size: 12px; line-height: 16px; font-weight: 600; color: #57527A; } .ds-nav-pill { width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; } .ds-nav-on { color: #1B1740; } .ds-nav-on .ds-nav-pill { background: #2B1FA0; color: #FFFFFF; } .ds-nav-item:hover .ds-nav-pill { background: rgba(27, 23, 64, 0.12); } .ds-nav-on:hover .ds-nav-pill { background: #2B1FA0; opacity: 0.8; } .ds-nav-item:focus-visible { outline: 2px solid #2B1FA0; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Punch Card",
+    "overview": "Gamify looks like a loyalty punch card: repeated real acts add up to a real treat. A Weekly target is a row of slots, and every day done lands a round ink stamp in one of them. The world refuses the streak flame and the progress ring of the usual habit tracker; progress here is counted in stamps and read in heavy condensed numerals.\n\nThe shell is ink-tinted paper in light and deep indigo in dark, following the phone's setting (`userInterfaceStyle: automatic`). One stamp-pad indigo carries the active navigation pill, the main actions and the running timer. Five Stat inks (Fitness red, Knowledge blue, Creativity violet, Wellbeing green, Social orange) print the stamps, level bars and XP dots of whatever they belong to. Structure is plain Material: a flat top bar, cards on the ground colour, a bottom navigation bar, 48dp pill buttons. The one authored motion is the large stamp landing on the XP earned screen.\n\nIt is an Operate-mode tool used for a few seconds around a real activity, so density is low, the main action is always a filled pill at the right edge of its card, and nothing decorative competes with Start, Done and the stamp row. It should not read as childish, corporate, or too quiet to feel like winning, and it carries no medieval, fantasy or RPG framing.",
+    "keyCharacteristics": [
+      "Round stamps, each one solid disc of ink sitting upright, with dashed outlines for open slots.",
+      "One indigo for action and the running timer; five Stat inks for what was earned.",
+      "Flat tonal surfaces: no shadows, no elevation, no divider lines.",
+      "Heavy condensed tabular numerals for minutes, XP and Levels; platform sans for everything else.",
+      "Light and dark are both first-class and share every role name."
+    ],
+    "rules": [
+      {
+        "name": "The Ink Means Stat Rule",
+        "body": "A Stat ink appears only on something that belongs to that Stat: its stamps, its level bar, its XP dot. Never use an ink as decoration or to distinguish unrelated things.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flood Rule",
+        "body": "A running timer floods its whole card in `flood`, and everything on it switches to the flood set: text `on-flood`, secondary text and open slots `on-flood-muted`, tracks `on-flood-faint`, stamps and the Stop/Save button filled `on-flood`. Stat inks do not print on a flood.",
+        "section": "colors"
+      },
+      {
+        "name": "The Counted Things Rule",
+        "body": "Minutes, XP and Levels are set in `numeral`; words never are.",
+        "section": "typography"
+      },
+      {
+        "name": "The Scaling Rule",
+        "body": "All text follows the phone's font-size setting. Only text printed inside a stamp is fixed, because the stamp does not grow with it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Surfaces separate by colour role, never by shadow or divider line.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do read every colour through the theme roles so light and dark both work; build styles with `themed` and pick inks with `inkOf` and `habitInk`.",
+      "Do show countable progress as a row of stamps: done, pale or open.",
+      "Do give each card one filled button for its main action, at the right edge, 48 high.",
+      "Do switch a card to the flood set as a whole when its timer runs, including its buttons (inverse, inverse text) and stamps.",
+      "Do set minutes, XP and Level numbers in `numeral`, on top of a step from the type scale.",
+      "Do keep stamps upright and solid: one circle each, never a ring around a disc, never rotated.",
+      "Do honour reduce motion: show the end state, skip the travel."
+    ],
+    "donts": [
+      "Don't add shadows, elevation or divider lines; separate surfaces by colour role.",
+      "Don't use a Stat ink for anything that does not belong to that Stat.",
+      "Don't print a Stat ink on a flooded card.",
+      "Don't use streak flames or progress rings, or any medieval, fantasy or RPG framing.",
+      "Don't add a second accent, a custom typeface or a type size outside the scale.",
+      "Don't use dashed borders for anything but an open slot.",
+      "Don't let text inside a stamp scale with the system font size, or let any other text ignore it."
+    ]
+  }
+}

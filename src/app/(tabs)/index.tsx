@@ -1,14 +1,17 @@
 import { randomUUID } from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
 import { useEffect } from 'react';
-import { Button, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { HabitCard } from '../../components/HabitCard';
 import { confirmRemoveHabit, warnFewerHabits } from '../../components/alerts';
+import { Chip, ChipRow } from '../../components/form';
+import { themed, type } from '../../components/theme';
 import { useLogActivity } from '../../components/useLogActivity';
 import {
-  daysDone,
+  doneDays,
   habitFromTemplate,
   needsOnboarding,
   openLinkedGoal,
@@ -23,10 +26,12 @@ import { useGame } from '../../storage/GameStore';
 import { useTimer } from '../../storage/timer';
 
 export default function HabitsScreen() {
+  const styles = useStyles();
   const { state, save } = useGame();
   const [timer, setTimer] = useTimer();
   const onLog = useLogActivity();
   const habits = state.habits.filter((h) => !h.archived);
+  const templates = templatesToAdd(state.habits);
   const now = Date.now();
   const pendingWeeks = unseenWeeks(state.weeks).length;
   useEffect(() => {
@@ -46,12 +51,13 @@ export default function HabitsScreen() {
   if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
+    <Screen>
+      {habits.length === 0 && <Text style={styles.empty}>No Habits right now. Add one below to start filling a week.</Text>}
       {habits.map((habit) => (
         <HabitCard
           key={habit.id}
           habit={habit}
-          daysDone={daysDone(habit.id, state.activities, now)}
+          days={doneDays(habit.id, state.activities, now)}
           goalName={openLinkedGoal(habit.id, state.goals)?.name ?? null}
           startedAt={timer?.habitId === habit.id ? timer.startedAt : null}
           blocked={!!timer && timer.habitId !== habit.id}
@@ -62,16 +68,24 @@ export default function HabitsScreen() {
           onRemove={() => confirmRemoveHabit(habit.name, () => remove(habit))}
         />
       ))}
-      <Text style={styles.heading}>Add a Habit</Text>
-      <Button title="+ New Habit" onPress={() => router.push('/habit')} />
-      {templatesToAdd(state.habits).map((template) => (
-        <Button key={template.id} title={`+ ${template.name}`} onPress={() => add(template)} />
-      ))}
+      <Text style={styles.heading} accessibilityRole="header">
+        Add a Habit
+      </Text>
+      {templates.length > 0 && (
+        <ChipRow>
+          {templates.map((template) => (
+            <Chip key={template.id} label={template.name} accessibilityLabel={`Add ${template.name}`} onPress={() => add(template)} />
+          ))}
+        </ChipRow>
+      )}
+      <Button title="New Habit" variant="tonal" onPress={() => router.push('/habit')} />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { gap: 12 },
-  heading: { marginTop: 16, fontSize: 16, fontWeight: '600' },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    heading: { ...type.subtitle, marginTop: 16, color: c.onSurface },
+    empty: { ...type.body, color: c.onSurfaceVariant },
+  }),
+);

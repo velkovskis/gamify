@@ -2,15 +2,18 @@ import { File, Paths } from 'expo-file-system';
 import { Stack } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useState } from 'react';
-import { Alert, Button, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 
+import { Button } from '../components/Button';
 import { Screen } from '../components/Screen';
+import { themed, type } from '../components/theme';
 import { exportBackup, goalStatus, importBackup, lastExportLabel, type GameState } from '../core';
 import { useGame } from '../storage/GameStore';
 import { loadLastExport, saveLastExport } from '../storage/lastExport';
 
 /** Export all data to one file through the share dialog; Import a file after confirmation (replaces everything). */
 export default function SettingsScreen() {
+  const styles = useStyles();
   const { state, replace } = useGame();
   const [lastExportAt, setLastExportAt] = useState(loadLastExport);
 
@@ -58,13 +61,15 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
+    <Screen>
       <Stack.Screen options={{ headerShown: true, title: 'Settings' }} />
-      <Text style={styles.label}>Backup</Text>
-      <Text>Your data lives only on this phone. Export it to Drive or email to keep it safe.</Text>
+      <Text style={styles.label} accessibilityRole="header">
+        Backup
+      </Text>
+      <Text style={styles.body}>Your data lives only on this phone. Export it to Drive or email to keep it safe.</Text>
       <Button title="Export data" onPress={exportData} />
-      <Text>{lastExportLabel(lastExportAt, Date.now())}</Text>
-      <Button title="Import backup" onPress={importData} />
+      <Text style={styles.detail}>{lastExportLabel(lastExportAt, Date.now())}</Text>
+      <Button title="Import backup" variant="tonal" onPress={importData} />
     </Screen>
   );
 }
@@ -75,7 +80,10 @@ function summary(s: GameState): string {
   return `The backup has ${active} Habits, ${goals} Goals, ${s.rewards.length} Rewards, ${s.stats.length} Stats and ${s.activities.length} Activities.`;
 }
 
-const styles = StyleSheet.create({
-  screen: { gap: 12 },
-  label: { fontSize: 16, fontWeight: '600' },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    label: { ...type.title, color: c.onSurface },
+    body: { ...type.body, color: c.onSurface },
+    detail: { ...type.small, textAlign: 'center', marginBottom: 12, color: c.onSurfaceVariant },
+  }),
+);

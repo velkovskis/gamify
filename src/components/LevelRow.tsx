@@ -1,36 +1,49 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { levelOf } from '../core';
+import { Bar } from './Bar';
+import { Stamp } from './Stamps';
+import { inkOf, themed, type, useColors } from './theme';
 
-/** A Level with its progress bar toward the next one. */
-export function LevelRow({ name, xp, big }: { name: string; xp: number; big?: boolean }) {
+interface Props {
+  name: string;
+  xp: number;
+  /** The Stat whose ink it prints in; null is the overall Level. */
+  statId: string | null;
+  big?: boolean;
+}
+
+/** A Level, stamped, with its progress bar toward the next one. */
+export function LevelRow({ name, xp, statId, big }: Props) {
+  const c = useColors();
+  const styles = useStyles();
   const { level, xpIntoLevel, xpForLevel } = levelOf(xp);
+  const ink = inkOf(c, statId);
   return (
-    <View style={styles.block}>
-      <View style={styles.row}>
-        <Text style={big ? styles.title : styles.name}>
-          {name} · Level {level}
-        </Text>
-        <Text>
-          {xpIntoLevel}/{xpForLevel} XP
-        </Text>
-      </View>
-      <View
-        style={styles.track}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: xpForLevel, now: xpIntoLevel }}
-      >
-        <View style={[styles.fill, { width: `${(100 * xpIntoLevel) / xpForLevel}%` }]} />
+    <View style={styles.row}>
+      <Stamp kind="done" size={big ? 56 : 40} ink={ink} label={String(level)} />
+      <View style={styles.main}>
+        <View style={styles.line}>
+          <Text style={big ? styles.title : styles.name}>
+            {name} · Level {level}
+          </Text>
+          <Text style={styles.xp}>
+            {xpIntoLevel}/{xpForLevel} XP
+          </Text>
+        </View>
+        <Bar value={xpIntoLevel} max={xpForLevel} color={ink} />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  block: { gap: 6 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  title: { fontSize: 22, fontWeight: '700' },
-  name: { fontSize: 16, fontWeight: '600' },
-  track: { height: 8, borderRadius: 4, backgroundColor: '#e9ecef', overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#4c6ef5' },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    main: { flex: 1, gap: 6 },
+    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 8 },
+    title: { ...type.title, color: c.onSurface },
+    name: { ...type.subtitle, color: c.onSurface },
+    xp: { ...type.small, ...type.numeral, color: c.onSurfaceVariant },
+  }),
+);
