@@ -8,4 +8,6 @@ export * from './onboarding';
 export * from './week';
 export * from './misses';
 export * from './habit';
+export * from './reminders';
+export * from './backfill';
 export * from './backup';

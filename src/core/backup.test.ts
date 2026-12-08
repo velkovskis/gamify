@@ -18,15 +18,16 @@ const before: GameState = {
   activities: [logged.activity],
   weeks: [],
 };
-// Two weeks later the completed weeks are evaluated with Misses, so every table holds records.
+// Two weeks later the completed weeks are evaluated with Misses, so every table holds records; the Monday summary has shown the first.
 const state: GameState = (() => {
   let n = 0;
   const evaluated = evaluateWeeks(before, { now: MON + 14 * 864e5, newId: () => `w-${++n}` });
-  return { ...before, stats: before.stats.map((s) => evaluated.stats.find((c) => c.id === s.id) ?? s), weeks: evaluated.weeks };
+  const weeks = evaluated.weeks.map((w, i) => ({ ...w, seenAt: i === 0 ? MON + 7 * 864e5 : null }));
+  return { ...before, stats: before.stats.map((s) => evaluated.stats.find((c) => c.id === s.id) ?? s), weeks };
 })();
 
 test('Export → Import round trip returns identical state', () => {
-  expect(state.weeks.length).toBeGreaterThan(0);
+  expect(state.weeks.map((w) => w.seenAt)).toEqual([MON + 7 * 864e5, null]);
   expect(importBackup(exportBackup(state, { now: MON }))).toEqual({ ok: true, state });
 });
 
