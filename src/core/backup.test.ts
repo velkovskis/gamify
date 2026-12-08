@@ -85,7 +85,7 @@ describe('Import checks every field of every record and refuses the whole file o
     ['Stat XP as text', 'stats', (s) => ({ ...s, xp: '5' })],
     ['negative Stat XP', 'stats', (s) => ({ ...s, xp: -1 })],
     ['Stat without a name', 'stats', ({ name: _, ...s }) => s],
-    ['unknown unit', 'habits', (h) => ({ ...h, unit: 'hours' })],
+    ['unknown Measure', 'habits', (h) => ({ ...h, measure: 'pages' })],
     ['Weekly target 8', 'habits', (h) => ({ ...h, weeklyTarget: 8 })],
     ['percentages adding up to 90', 'habits', (h) => ({ ...h, stats: [{ ...h.stats[0], percent: 90 }] })],
     ['a share of an unknown Stat', 'habits', (h) => ({ ...h, stats: [{ statId: 'nope', percent: 100 }] })],
@@ -115,4 +115,22 @@ describe('Import checks every field of every record and refuses the whole file o
     expect(result.ok && result.state.weeks[0].week).toBe('2026-11-30');
     expect(result.ok && 'weekStart' in result.state.weeks[0]).toBe(false);
   });
+});
+
+test('a backup made before Measures still imports, with pages Habits converted to Timed', () => {
+  const parsed = JSON.parse(exportBackup(state, { now: MON }));
+  const { measure: _, ...rest } = parsed.data.habits[0];
+  parsed.data.habits[0] = { ...rest, unit: 'pages', xpPerUnit: 2, sessionAmount: 15, minimumAmount: 1 };
+
+  const result = importBackup(JSON.stringify(parsed));
+
+  expect(result.ok && result.state.habits[0]).toEqual({ ...read, measure: 'timed', sessionAmount: 30, minimumAmount: 5 });
+});
+
+test('a backup whose active Habits share a name still imports (older versions allowed it)', () => {
+  const parsed = JSON.parse(exportBackup(state, { now: MON }));
+  parsed.data.habits[1].archived = false;
+  parsed.data.habits[1].name = 'Read';
+
+  expect(importBackup(JSON.stringify(parsed)).ok).toBe(true);
 });

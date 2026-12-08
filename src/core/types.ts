@@ -9,7 +9,8 @@ export interface Entity {
   updatedAt: Millis;
 }
 
-export type Unit = 'minutes' | 'pages' | 'reps' | 'done';
+/** How a Habit is done: `timed` in minutes (timer or entered), `action` as one tap "Done". Its XP follows from this. */
+export type Measure = 'timed' | 'action';
 
 /** One slice of a Habit's XP going to a Stat. A Habit's shares add up to 100. */
 export interface StatShare {
@@ -27,12 +28,10 @@ export interface Stat extends Entity {
 
 export interface Habit extends Entity {
   name: string;
-  unit: Unit;
-  /** XP per unit: 1 per minute, e.g. 2 per page, 15 per "done". */
-  xpPerUnit: number;
-  /** Full session size, in units. */
+  measure: Measure;
+  /** Full session size: minutes for Timed, 1 for Action. Not editable: the Template default, or 30 for a custom Timed Habit. */
   sessionAmount: number;
-  /** Minimum, in units. */
+  /** Minimum: minutes for Timed, 1 for Action. */
   minimumAmount: number;
   /** 1–7 sessions per Monday–Sunday week. */
   weeklyTarget: number;
@@ -46,7 +45,7 @@ export interface Habit extends Entity {
 
 export interface Activity extends Entity {
   habitId: string;
-  /** Measured amount in the Habit's unit (1 for "done"). */
+  /** Minutes for a Timed Habit, 1 for an Action. */
   amount: number;
   /** When the effort happened (timer start, or the chosen day for manual entries). */
   occurredAt: Millis;

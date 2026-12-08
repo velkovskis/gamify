@@ -1,38 +1,31 @@
 import { STAT_IDS } from './stats';
-import type { Habit, Millis, Unit } from './types';
+import type { Habit, Millis } from './types';
 
-/** How a Habit is measured and how that converts into XP. */
-export type Measure = Pick<Habit, 'unit' | 'xpPerUnit' | 'sessionAmount' | 'minimumAmount'>;
-
-export type Template = Pick<Habit, 'name' | 'weeklyTarget' | 'stats'> &
-  Measure & {
-    id: string;
-    /** Other ways to measure it (Read in pages). The Template's own Measure is the default. */
-    alternatives?: Measure[];
-  };
+export type Template = Pick<Habit, 'name' | 'measure' | 'sessionAmount' | 'minimumAmount' | 'weeklyTarget' | 'stats'> & {
+  id: string;
+};
 
 const { fitness, knowledge, creativity, wellbeing, social } = STAT_IDS;
 
-/** Measured in minutes at 1 XP per minute. */
-function inMinutes(sessionAmount: number, minimumAmount: number): Measure {
-  return { unit: 'minutes', xpPerUnit: 1, sessionAmount, minimumAmount };
+/** A Timed Template: session and Minimum in minutes. */
+function timed(sessionAmount: number, minimumAmount: number): Pick<Template, 'measure' | 'sessionAmount' | 'minimumAmount'> {
+  return { measure: 'timed', sessionAmount, minimumAmount };
 }
 
-// Session sizes and Weekly targets are our defaults; the spec fixes units, conversions, Minimums and Stats.
+// Session sizes and Weekly targets are our defaults; the spec fixes Measures, Minimums and Stats.
 export const TEMPLATES: readonly Template[] = [
   {
     id: 'read',
     name: 'Read',
-    ...inMinutes(30, 1),
-    alternatives: [{ unit: 'pages', xpPerUnit: 2, sessionAmount: 15, minimumAmount: 1 }],
+    ...timed(30, 1),
     weeklyTarget: 3,
     stats: [{ statId: knowledge, percent: 100 }],
   },
-  { id: 'gym', name: 'Gym workout', ...inMinutes(45, 5), weeklyTarget: 3, stats: [{ statId: fitness, percent: 100 }] },
+  { id: 'gym', name: 'Gym workout', ...timed(45, 5), weeklyTarget: 3, stats: [{ statId: fitness, percent: 100 }] },
   {
     id: 'run',
     name: 'Run',
-    ...inMinutes(30, 5),
+    ...timed(30, 5),
     weeklyTarget: 3,
     stats: [
       { statId: fitness, percent: 80 },
@@ -42,7 +35,7 @@ export const TEMPLATES: readonly Template[] = [
   {
     id: 'walk',
     name: 'Walk',
-    ...inMinutes(30, 10),
+    ...timed(30, 10),
     weeklyTarget: 5,
     stats: [
       { statId: fitness, percent: 50 },
@@ -52,35 +45,34 @@ export const TEMPLATES: readonly Template[] = [
   {
     id: 'yoga',
     name: 'Yoga / stretching',
-    ...inMinutes(20, 5),
+    ...timed(20, 5),
     weeklyTarget: 3,
     stats: [
       { statId: fitness, percent: 50 },
       { statId: wellbeing, percent: 50 },
     ],
   },
-  { id: 'meditate', name: 'Meditate', ...inMinutes(10, 2), weeklyTarget: 5, stats: [{ statId: wellbeing, percent: 100 }] },
+  { id: 'meditate', name: 'Meditate', ...timed(10, 2), weeklyTarget: 5, stats: [{ statId: wellbeing, percent: 100 }] },
   {
     id: 'language',
     name: 'Learn a language',
-    ...inMinutes(15, 5),
+    ...timed(15, 5),
     weeklyTarget: 5,
     stats: [{ statId: knowledge, percent: 100 }],
   },
   {
     id: 'instrument',
     name: 'Practice an instrument',
-    ...inMinutes(30, 5),
+    ...timed(30, 5),
     weeklyTarget: 3,
     stats: [{ statId: creativity, percent: 100 }],
   },
-  { id: 'draw', name: 'Draw / write', ...inMinutes(30, 5), weeklyTarget: 3, stats: [{ statId: creativity, percent: 100 }] },
+  { id: 'draw', name: 'Draw / write', ...timed(30, 5), weeklyTarget: 3, stats: [{ statId: creativity, percent: 100 }] },
   {
     id: 'reach-out',
     name: 'Reach out to a friend',
-    // "done" has no smaller version: the Minimum is the whole thing.
-    unit: 'done',
-    xpPerUnit: 15,
+    // An Action has no smaller version: the Minimum is the whole thing.
+    measure: 'action',
     sessionAmount: 1,
     minimumAmount: 1,
     weeklyTarget: 2,
@@ -88,16 +80,11 @@ export const TEMPLATES: readonly Template[] = [
   },
 ];
 
-/** A new Habit copying the Template's settings, measured in `unit` if the Template offers it; the Template itself is never changed. */
-export function habitFromTemplate(
-  template: Template,
-  { id, now, unit }: { id: string; now: Millis; unit?: Unit },
-): Habit {
-  const { id: templateId, stats, alternatives, ...settings } = template;
-  const measure = alternatives?.find((m) => m.unit === unit);
+/** A new Habit copying the Template's settings; the Template itself is never changed. */
+export function habitFromTemplate(template: Template, { id, now }: { id: string; now: Millis }): Habit {
+  const { id: templateId, stats, ...settings } = template;
   return {
     ...settings,
-    ...measure,
     stats: stats.map((s) => ({ ...s })),
     id,
     updatedAt: now,

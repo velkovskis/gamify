@@ -2,7 +2,7 @@ import { levelChanges } from './levels';
 import { applyXp, negateXp } from './stats';
 import type { Activity, EvaluatedWeek, GameState, Habit, HabitWeek, Millis, Stat, XpByStat } from './types';
 import { dateKey, daysDone, fromDateKey, weekStart } from './week';
-import { splitXp } from './xp';
+import { splitXp, XP_PER } from './xp';
 
 /** Stat XP as it was at `t`: today's Stats minus what Activities from `t` on earned (Miss charges after `t` aren't applied yet). */
 function statsAt(stats: Stat[], activities: Activity[], t: Millis): Stat[] {
@@ -27,7 +27,7 @@ function habitWeek(habit: Habit, weeklyTarget: number, days: number, exempt: boo
   const misses = exempt ? 0 : Math.max(0, weeklyTarget - days);
   const forgiven = Math.min(1, misses);
   const charged = misses - forgiven;
-  const xpLost = charged ? splitXp(Math.round((charged * habit.sessionAmount * habit.xpPerUnit) / 3), habit.stats) : {};
+  const xpLost = charged ? splitXp(Math.round((charged * habit.sessionAmount * XP_PER[habit.measure]) / 3), habit.stats) : {};
   return { habitId: habit.id, weeklyTarget, daysDone: days, misses, forgiven, charged, xpLost };
 }
 

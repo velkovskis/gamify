@@ -54,12 +54,11 @@ describe('sessions over 3 hours ask "Are you sure?"', () => {
   });
 });
 
-describe('unit conversion', () => {
-  test('a done-only Habit logs once for its fixed XP (Reach out to a friend → 15 Social)', () => {
+describe('XP follows from the Measure', () => {
+  test('an Action logs once for a fixed 15 XP (Reach out to a friend → 15 Social)', () => {
     const friend: Habit = {
       ...read,
-      unit: 'done',
-      xpPerUnit: 15,
+      measure: 'action',
       sessionAmount: 1,
       minimumAmount: 1,
       stats: [{ statId: STAT_IDS.social, percent: 100 }],
@@ -70,30 +69,12 @@ describe('unit conversion', () => {
     expect(activity.xp).toEqual({ [STAT_IDS.social]: 15 });
   });
 
-  test('reps convert through the Habit conversion (25 push-ups × 0.5 XP → 13 Fitness)', () => {
-    const pushUps: Habit = {
-      ...read,
-      unit: 'reps',
-      xpPerUnit: 0.5,
-      stats: [{ statId: STAT_IDS.fitness, percent: 100 }],
-    };
+  test('"Do the Minimum" on a Timed Habit with a 5-minute Minimum earns 5 XP (1 XP per minute)', () => {
+    const timed: Habit = { ...read, minimumAmount: 5 };
 
-    const { activity } = logActivity(pushUps, stats, { id: 'a1', amount: 25, occurredAt: NOW, now: NOW });
+    const { activity } = logActivity(timed, stats, { id: 'a1', amount: timed.minimumAmount, occurredAt: NOW, now: NOW });
 
-    expect(activity.xp).toEqual({ [STAT_IDS.fitness]: 13 });
-  });
-
-  test('"Do the Minimum" on a 2-XP-per-page Read Habit with a 1-page Minimum earns 2 XP', () => {
-    const pages: Habit = { ...read, unit: 'pages', xpPerUnit: 2, minimumAmount: 1 };
-
-    const { activity } = logActivity(pages, stats, {
-      id: 'a1',
-      amount: pages.minimumAmount,
-      occurredAt: NOW,
-      now: NOW,
-    });
-
-    expect(activity).toMatchObject({ amount: 1, xp: { [STAT_IDS.knowledge]: 2 } });
+    expect(activity).toMatchObject({ amount: 5, xp: { [STAT_IDS.knowledge]: 5 } });
   });
 });
 

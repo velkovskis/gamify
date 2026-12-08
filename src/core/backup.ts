@@ -1,4 +1,4 @@
-import { UNITS, validateHabit } from './habit';
+import { MEASURES, upgradeHabitRecord, validateHabit } from './habit';
 import { upgradeWeekRecord } from './misses';
 import type { Activity, EvaluatedWeek, GameState, Habit, Millis, Stat } from './types';
 import { isLoggableAmount } from './xp';
@@ -38,11 +38,13 @@ export function importBackup(text: string): ImportResult {
   if (!tables.every((kind) => Array.isArray(data[kind]) && (data[kind] as unknown[]).every(isEntity))) {
     return { ok: false, error: DAMAGED };
   }
+  // Backups from before Measures carry `unit`; convert them like storage migration v4 does.
+  const habits = (data.habits as Parameters<typeof upgradeHabitRecord>[0][]).map(upgradeHabitRecord);
   // Backups from before weeks were keyed by local date carry `weekStart`; convert them like the storage migration does.
   const weeks = (data.weeks as Record<string, unknown>[]).map((w) =>
     typeof w.weekStart === 'number' && !('week' in w) ? upgradeWeekRecord(w as never) : w,
   );
-  const state = { ...data, weeks } as unknown as GameState;
+  const state = { ...data, habits, weeks } as unknown as GameState;
   const statIds = new Set(state.stats.map((s) => s.id));
   const habitIds = new Set(state.habits.map((h) => h.id));
   const valid =
@@ -73,15 +75,16 @@ function isStat(s: Stat): boolean {
 function isHabit(h: Habit): boolean {
   const shaped =
     typeof h.name === 'string' &&
-    UNITS.includes(h.unit) &&
-    [h.xpPerUnit, h.sessionAmount, h.minimumAmount, h.weeklyTarget].every(isTime) &&
+    MEASURES.includes(h.measure) &&
+    [h.sessionAmount, h.minimumAmount, h.weeklyTarget].every(isTime) &&
     Array.isArray(h.stats) &&
     h.stats.every((s) => isObject(s) && typeof s.statId === 'string' && isTime(s.percent)) &&
     (h.reminderTime === null || typeof h.reminderTime === 'string') &&
     typeof h.archived === 'boolean' &&
     isTime(h.createdAt) &&
     (h.templateId === null || typeof h.templateId === 'string');
-  return shaped && validateHabit(h).length === 0;
+  // No duplicate-name check: older versions allowed two active Habits with one name.
+  return shaped && validateHabit(h, []).length === 0;
 }
 
 function isActivity(a: Activity): boolean {

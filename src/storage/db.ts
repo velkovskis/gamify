@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { starterStats, upgradeWeekRecord, type Entity, type GameState } from '../core';
+import { starterStats, upgradeHabitRecord, upgradeWeekRecord, type Entity, type GameState } from '../core';
 
 export const DB_NAME = 'gamify.db';
 
@@ -33,6 +33,13 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     await db.withTransactionAsync(async () => {
       await upsert(db, 'weeks', (await loadAll<Parameters<typeof upgradeWeekRecord>[0]>(db, 'weeks')).map(upgradeWeekRecord));
       await db.execAsync('PRAGMA user_version = 3');
+    });
+  }
+  if (version < 4) {
+    // Habits now have a Measure (Timed or Action) instead of a unit with its own XP conversion. Activities and Stat XP stay.
+    await db.withTransactionAsync(async () => {
+      await upsert(db, 'habits', (await loadAll<Parameters<typeof upgradeHabitRecord>[0]>(db, 'habits')).map(upgradeHabitRecord));
+      await db.execAsync('PRAGMA user_version = 4');
     });
   }
 }

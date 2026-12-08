@@ -19,7 +19,7 @@ export function reminders(habits: Habit[]): Reminder[] {
   });
 }
 
-/** " 1 page", " 5 minutes"; nothing for a "done" Habit, whose Minimum is just doing it. */
-function minimum({ unit, minimumAmount }: Habit): string {
-  return unit === 'done' ? '' : ` ${amountLabel(unit, minimumAmount)}`;
+/** " 5 minutes"; nothing for an Action, whose Minimum is just doing it. */
+function minimum({ measure, minimumAmount }: Habit): string {
+  return measure === 'action' ? '' : ` ${amountLabel(measure, minimumAmount)}`;
 }

@@ -61,14 +61,6 @@ describe('logging an Activity earns XP', () => {
       expect(activity.xp).toEqual({ [STAT_IDS.fitness]: 4, [STAT_IDS.wellbeing]: 1 });
     });
   });
-
-  test('pages convert through the Habit XP conversion (12 pages × 2 XP = 24)', () => {
-    const pages: Habit = { ...read, unit: 'pages', xpPerUnit: 2 };
-
-    const { activity } = logActivity(pages, stats, { id: 'a1', amount: 12, occurredAt: NOW, now: NOW });
-
-    expect(activity.xp).toEqual({ [STAT_IDS.knowledge]: 24 });
-  });
 });
 
 test('the app starts with the five starter Stats at 0 XP', () => {

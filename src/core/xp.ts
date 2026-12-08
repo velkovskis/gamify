@@ -1,5 +1,5 @@
 import { applyXp } from './stats';
-import type { Activity, Habit, Millis, Stat, StatShare, XpByStat } from './types';
+import type { Activity, Habit, Measure, Millis, Stat, StatShare, XpByStat } from './types';
 
 /** Splits whole XP by percentages; leftovers go to the largest remainders so no XP is created or lost. */
 export function splitXp(total: number, shares: StatShare[]): XpByStat {
@@ -39,10 +39,13 @@ export function needsLongSessionConfirmation(minutes: number): boolean {
 /** Flat XP for starting the timer, so starting itself pays. Tune here. */
 export const TIMER_BONUS_XP = 5;
 
-/** XP = amount × the Habit's conversion (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
+/** XP per minute of a Timed Habit and per "Done" of an Action. Not editable; tune here. */
+export const XP_PER: Record<Measure, number> = { timed: 1, action: 15 };
+
+/** XP = amount × XP_PER[measure] (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
 export function activityXp(habit: Habit, amount: number, timed = false): XpByStat {
   if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
-  return splitXp(Math.round(amount * habit.xpPerUnit) + (timed ? TIMER_BONUS_XP : 0), habit.stats);
+  return splitXp(Math.round(amount * XP_PER[habit.measure]) + (timed ? TIMER_BONUS_XP : 0), habit.stats);
 }
 
 /** A new Activity and the Stats its XP changed (see activityXp). */
