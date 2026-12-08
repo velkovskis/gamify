@@ -5,18 +5,21 @@ import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-nati
 
 import { NumberInput } from '../components/NumberInput';
 import { Screen } from '../components/Screen';
-import { evenShares, validateGoal, type Goal } from '../core';
+import { evenShares, linkableHabits, validateGoal, type Goal } from '../core';
 import { useGame } from '../storage/GameStore';
 
 /** A standalone Goal holds at most this many Stats; picking them splits its XP evenly, like a Habit. */
 const MAX_STATS = 2;
 
-/** Goal editor: creates a standalone Timed Goal. */
+/** Goal editor: creates a Timed Goal, standalone with its own Stats or linked to a Timed Habit. */
 export default function GoalEditor() {
   const { state, save } = useGame();
   // Inputs stay strings while typing; validateGoal judges the parsed values on save.
   const [form, setForm] = useState({ name: '', targetHours: '', deadline: '', statIds: [] as string[] });
   const [errors, setErrors] = useState<string[]>([]);
+  // A linked Goal takes its Stat XP through the Habit, so it picks a Habit instead of Stats.
+  const [habitId, setHabitId] = useState<string | null>(null);
+  const habits = linkableHabits(state);
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
   function toggleStat(statId: string) {
@@ -35,14 +38,14 @@ export default function GoalEditor() {
       // An empty field is NaN, so validation refuses it rather than reading it as 0.
       targetMinutes: Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
       deadline: form.deadline.trim() || null,
-      habitId: null,
-      stats: evenShares(form.statIds),
+      habitId,
+      stats: habitId === null ? evenShares(form.statIds) : [],
       createdAt: now,
       finishedAt: null,
       removed: false,
       completionBonusXp: 0,
     };
-    const problems = validateGoal(goal);
+    const problems = validateGoal(goal, state);
     setErrors(problems);
     if (problems.length) return;
     await save({ goals: [goal] });
@@ -64,23 +67,49 @@ export default function GoalEditor() {
       <Text style={styles.label}>Target (hours)</Text>
       <NumberInput decimal value={form.targetHours} onChange={(targetHours) => set({ targetHours })} placeholder="e.g. 50" />
 
-      <Text style={styles.label}>Stats (pick 1 or 2)</Text>
-      <View style={styles.row}>
-        {state.stats.map((stat) => {
-          const on = form.statIds.includes(stat.id);
-          return (
-            <Pressable
-              key={stat.id}
-              onPress={() => toggleStat(stat.id)}
-              style={[styles.chip, on && styles.chipOn]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-            >
-              <Text>{stat.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {habits.length > 0 && (
+        <>
+          <Text style={styles.label}>Linked Habit (optional)</Text>
+          <View style={styles.row}>
+            {habits.map((habit) => {
+              const on = habitId === habit.id;
+              return (
+                <Pressable
+                  key={habit.id}
+                  onPress={() => setHabitId(on ? null : habit.id)}
+                  style={[styles.chip, on && styles.chipOn]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                >
+                  <Text>{habit.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+
+      {habitId === null && (
+        <>
+          <Text style={styles.label}>Stats (pick 1 or 2)</Text>
+          <View style={styles.row}>
+            {state.stats.map((stat) => {
+              const on = form.statIds.includes(stat.id);
+              return (
+                <Pressable
+                  key={stat.id}
+                  onPress={() => toggleStat(stat.id)}
+                  style={[styles.chip, on && styles.chipOn]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                >
+                  <Text>{stat.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
 
       <Text style={styles.label}>Deadline (optional)</Text>
       <TextInput

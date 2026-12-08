@@ -3,6 +3,7 @@ import {
   deadlineLabel,
   evenShares,
   goalProgress,
+  linkableHabits,
   habitFromTemplate,
   logActivity,
   overallXp,
@@ -50,31 +51,33 @@ const session = (goal: Goal, amount: number, activities: Activity[] = [], timed 
   logActivity(goal, { stats, activities, goals: [goal] }, { id: 'a-new', amount, occurredAt: NOW, now: NOW, timed });
 
 describe('a Goal can only be saved when it makes sense', () => {
+  const noLinks = { habits: [], goals: [] };
+
   test('a named Timed Goal with a target and one Stat is valid', () => {
-    expect(validateGoal(spanish)).toEqual([]);
+    expect(validateGoal(spanish, noLinks)).toEqual([]);
   });
 
   test('the name is required', () => {
-    expect(validateGoal({ ...spanish, name: '  ' })).toEqual(['Give the Goal a name']);
+    expect(validateGoal({ ...spanish, name: '  ' }, noLinks)).toEqual(['Give the Goal a name']);
   });
 
   test.each([0, -2, NaN])('a target of %p minutes is refused', (targetMinutes) => {
-    expect(validateGoal({ ...spanish, targetMinutes })).toEqual(['Target must be a positive number of hours']);
+    expect(validateGoal({ ...spanish, targetMinutes }, noLinks)).toEqual(['Target must be a positive number of hours']);
   });
 
   test('a standalone Goal needs 1 or 2 Stats', () => {
     const msg = ['Pick 1 or 2 Stats'];
-    expect(validateGoal({ ...spanish, stats: [] })).toEqual(msg);
-    expect(validateGoal({ ...spanish, stats: evenShares([STAT_IDS.knowledge, STAT_IDS.social]) })).toEqual([]);
+    expect(validateGoal({ ...spanish, stats: [] }, noLinks)).toEqual(msg);
+    expect(validateGoal({ ...spanish, stats: evenShares([STAT_IDS.knowledge, STAT_IDS.social]) }, noLinks)).toEqual([]);
     expect(
-      validateGoal({ ...spanish, stats: evenShares([STAT_IDS.knowledge, STAT_IDS.social, STAT_IDS.fitness]) }),
+      validateGoal({ ...spanish, stats: evenShares([STAT_IDS.knowledge, STAT_IDS.social, STAT_IDS.fitness]) }, noLinks),
     ).toEqual(msg);
   });
 
   test('a deadline must be a real date', () => {
-    expect(validateGoal({ ...spanish, deadline: '2027-03-01' })).toEqual([]);
-    expect(validateGoal({ ...spanish, deadline: '2027-02-30' })).toEqual(['Deadline must be a date like 2027-03-01']);
-    expect(validateGoal({ ...spanish, deadline: 'March' })).toEqual(['Deadline must be a date like 2027-03-01']);
+    expect(validateGoal({ ...spanish, deadline: '2027-03-01' }, noLinks)).toEqual([]);
+    expect(validateGoal({ ...spanish, deadline: '2027-02-30' }, noLinks)).toEqual(['Deadline must be a date like 2027-03-01']);
+    expect(validateGoal({ ...spanish, deadline: 'March' }, noLinks)).toEqual(['Deadline must be a date like 2027-03-01']);
   });
 });
 
@@ -161,5 +164,78 @@ describe('the deadline countdown', () => {
 
   test('past the deadline the Goal shows overdue', () => {
     expect(deadlineLabel('2026-12-07', day(8, 0))).toBe('Overdue');
+  });
+});
+
+describe('a Timed Goal linked to a Timed Habit', () => {
+  const template = (id: string) => TEMPLATES.find((t) => t.id === id)!;
+  const guitar = { ...habitFromTemplate(template('instrument'), { id: 'h-guitar', now: NOW - 1000 }), name: 'Guitar' };
+  /** "Play guitar 50 hours", fed by the Guitar Habit. */
+  const guitarGoal: Goal = { ...spanish, id: 'g-guitar', name: 'Play guitar', targetMinutes: 3000, habitId: guitar.id, stats: [] };
+  const practice = (goals: Goal[], amount = 30, activities: Activity[] = []) =>
+    logActivity(guitar, { stats, activities, goals }, { id: 'a-guitar', amount, occurredAt: NOW, now: NOW, timed: true });
+
+  test('a 30-minute timed session adds 30 minutes to the Goal, 35 Creativity XP and 7 bonus XP', () => {
+    const logged = practice([guitarGoal]);
+
+    expect(logged.activity).toMatchObject({ habitId: guitar.id, goalId: guitarGoal.id, goalBonusXp: 7 });
+    expect(logged.stats.map((s) => [s.id, s.xp])).toEqual([[STAT_IDS.creativity, 35]]);
+    expect(goalProgress(guitarGoal, [logged.activity])).toBe(30);
+    expect(overallXp({ stats: logged.stats, activities: [logged.activity], goals: [guitarGoal] })).toBe(42);
+  });
+  test("Activities logged before the link don't count", () => {
+    const beforeLink = practice([]).activity;
+
+    expect(beforeLink.goalId).toBeNull();
+    const afterLink = practice([guitarGoal], 30, [beforeLink]).activity;
+    expect(goalProgress(guitarGoal, [beforeLink, afterLink])).toBe(30);
+  });
+
+  test('the Goal finishes through Habit Activities and the Habit becomes linkable again', () => {
+    const earlier = { ...practice([guitarGoal], 2990).activity, id: 'a-earlier' };
+    const logged = practice([guitarGoal], 10, [earlier]);
+
+    expect(logged.finishedGoal).toMatchObject({ id: guitarGoal.id, finishedAt: NOW, completionBonusXp: 600 });
+    const finished = logged.finishedGoal!;
+    const next: Goal = { ...guitarGoal, id: 'g-guitar-2', name: 'Play guitar 100 hours', targetMinutes: 6000 };
+    expect(linkableHabits({ habits: [guitar], goals: [finished] })).toEqual([guitar]);
+    expect(validateGoal(next, { habits: [guitar], goals: [finished] })).toEqual([]);
+    expect(practice([finished, next]).activity.goalId).toBe(next.id);
+  });
+
+  test('a linked Goal has no Start of its own: it is logged only through its Habit', () => {
+    expect(() => logActivity(guitarGoal, { stats, activities: [], goals: [guitarGoal] }, { id: 'a', amount: 30, occurredAt: NOW, now: NOW })).toThrow(
+      'Log this Goal through its Habit',
+    );
+  });
+
+  describe('link rules', () => {
+    const reachOut = habitFromTemplate(template('reach-out'), { id: 'h-reach-out', now: NOW - 1000 });
+    const removedDraw = { ...habitFromTemplate(template('draw'), { id: 'h-draw', now: NOW - 1000 }), archived: true };
+    const habits = [guitar, reachOut, removedDraw];
+    const linkRefused = ['Pick a Timed Habit that feeds no other open Goal'];
+
+    test('only Timed Habits without an open linked Goal are offered', () => {
+      expect(linkableHabits({ habits, goals: [] })).toEqual([guitar]);
+      expect(linkableHabits({ habits, goals: [guitarGoal] })).toEqual([]);
+    });
+
+    test("a Habit can't link to a second open Goal", () => {
+      const second: Goal = { ...guitarGoal, id: 'g-second' };
+
+      expect(validateGoal(second, { habits, goals: [guitarGoal] })).toEqual(linkRefused);
+      expect(validateGoal(guitarGoal, { habits, goals: [guitarGoal] })).toEqual([]);
+    });
+
+    test("an Action Habit or a removed Habit can't be linked", () => {
+      expect(validateGoal({ ...guitarGoal, habitId: reachOut.id }, { habits, goals: [] })).toEqual(linkRefused);
+      expect(validateGoal({ ...guitarGoal, habitId: removedDraw.id }, { habits, goals: [] })).toEqual(linkRefused);
+    });
+
+    test("an Action Goal can't link", () => {
+      const signUp: Goal = { ...guitarGoal, measure: 'action', targetMinutes: null };
+
+      expect(validateGoal(signUp, { habits, goals: [] })).toEqual(["An Action Goal can't link to a Habit"]);
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   daysDone,
   habitFromTemplate,
   needsOnboarding,
+  openLinkedGoal,
   templatesToAdd,
   unseenWeeks,
   warnsOnNewHabit,
@@ -50,6 +51,7 @@ export default function HabitsScreen() {
           key={habit.id}
           habit={habit}
           daysDone={daysDone(habit.id, state.activities, now)}
+          goalName={openLinkedGoal(habit.id, state.goals)?.name ?? null}
           startedAt={timer?.habitId === habit.id ? timer.startedAt : null}
           blocked={!!timer && timer.habitId !== habit.id}
           onStart={() => setTimer({ habitId: habit.id, startedAt: Date.now() })}
