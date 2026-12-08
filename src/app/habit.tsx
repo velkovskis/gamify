@@ -5,10 +5,8 @@ import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View
 
 import { warnFewerHabits } from '../components/alerts';
 import { NumberInput } from '../components/NumberInput';
-import { unitName, validateHabit, warnsOnNewHabit, type Habit, type Unit } from '../core';
+import { unitName, UNITS, validateHabit, warnsOnNewHabit, type Habit, type Unit } from '../core';
 import { useGame } from '../storage/GameStore';
-
-const UNITS: Unit[] = ['minutes', 'pages', 'reps', 'done'];
 
 /** Habit editor: `/habit` creates from scratch, `/habit?id=<id>` edits. Editing never touches the Habit's Template. */
 export default function HabitEditor() {

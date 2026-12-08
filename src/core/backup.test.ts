@@ -71,3 +71,48 @@ describe('Import rejects files that are not a usable backup', () => {
     expect(rejected(JSON.stringify({ ...parsed, data: { ...parsed.data, stats: 'oops' } }))).toMatch(/damaged/i);
   });
 });
+
+describe('Import checks every field of every record and refuses the whole file on any bad one', () => {
+  const parsed = JSON.parse(exportBackup(state, { now: MON }));
+  /** The backup with one record of `kind` changed by `edit`. */
+  const broken = (kind: keyof GameState, edit: (r: any) => unknown) => {
+    const data = structuredClone(parsed.data);
+    data[kind][0] = edit(data[kind][0]);
+    return JSON.stringify({ ...parsed, data });
+  };
+
+  test.each<[string, keyof GameState, (r: any) => unknown]>([
+    ['Stat XP as text', 'stats', (s) => ({ ...s, xp: '5' })],
+    ['negative Stat XP', 'stats', (s) => ({ ...s, xp: -1 })],
+    ['Stat without a name', 'stats', ({ name: _, ...s }) => s],
+    ['unknown unit', 'habits', (h) => ({ ...h, unit: 'hours' })],
+    ['Weekly target 8', 'habits', (h) => ({ ...h, weeklyTarget: 8 })],
+    ['percentages adding up to 90', 'habits', (h) => ({ ...h, stats: [{ ...h.stats[0], percent: 90 }] })],
+    ['a share of an unknown Stat', 'habits', (h) => ({ ...h, stats: [{ statId: 'nope', percent: 100 }] })],
+    ['reminder 25:00', 'habits', (h) => ({ ...h, reminderTime: '25:00' })],
+    ['archived as text', 'habits', (h) => ({ ...h, archived: 'no' })],
+    ['no createdAt', 'habits', ({ createdAt: _, ...h }) => h],
+    ['templateId a number', 'habits', (h) => ({ ...h, templateId: 5 })],
+    ['Activity of an unknown Habit', 'activities', (a) => ({ ...a, habitId: 'nope' })],
+    ['Activity amount 0', 'activities', (a) => ({ ...a, amount: 0 })],
+    ['Activity XP as text', 'activities', (a) => ({ ...a, xp: { [Object.keys(a.xp)[0]]: '5' } })],
+    ['timed as text', 'activities', (a) => ({ ...a, timed: 'yes' })],
+    ['week without Habits', 'weeks', ({ habits: _, ...w }) => w],
+    ['week not a date', 'weeks', (w) => ({ ...w, week: 'monday' })],
+    ['seenAt as text', 'weeks', (w) => ({ ...w, seenAt: 'yesterday' })],
+    ['xpLost null', 'weeks', (w) => ({ ...w, xpLost: null })],
+    ['broken Level change', 'weeks', (w) => ({ ...w, levelChanges: [{}] })],
+    ['Habit week without days done', 'weeks', (w) => ({ ...w, habits: [{ ...w.habits[0], daysDone: undefined }] })],
+  ])('%s', (_, kind, edit) => {
+    expect(importBackup(broken(kind, edit))).toEqual({ ok: false, error: 'This backup is damaged or incomplete.' });
+  });
+
+  test('a backup made before weeks were keyed by date still imports, with its weeks converted', () => {
+    const old = broken('weeks', ({ week, ...w }) => ({ ...w, weekStart: new Date(2026, 10, 30).getTime() }));
+
+    const result = importBackup(old);
+
+    expect(result.ok && result.state.weeks[0].week).toBe('2026-11-30');
+    expect(result.ok && 'weekStart' in result.state.weeks[0]).toBe(false);
+  });
+});

@@ -1,4 +1,7 @@
-import type { GameState, Millis } from './types';
+import { UNITS, validateHabit } from './habit';
+import { upgradeWeekRecord } from './misses';
+import type { Activity, EvaluatedWeek, GameState, Habit, Millis, Stat } from './types';
+import { isLoggableAmount } from './xp';
 
 /** Backup file format version. Bump it when a stored record changes shape in a way old Imports can't read. */
 export const BACKUP_VERSION = 1;
@@ -30,15 +33,25 @@ export function importBackup(text: string): ImportResult {
   }
   if (file.version !== BACKUP_VERSION || !isObject(file.data)) return { ok: false, error: DAMAGED };
 
-  const state = {} as Record<keyof GameState, unknown[]>;
-  for (const kind of Object.keys(KINDS) as (keyof GameState)[]) {
-    const records = file.data[kind];
-    if (!Array.isArray(records) || !records.every(isEntity)) return { ok: false, error: DAMAGED };
-    if (new Set(records.map((r) => r.id)).size !== records.length) return { ok: false, error: DAMAGED };
-    state[kind] = records;
+  const data = file.data;
+  const tables = Object.keys(KINDS) as (keyof GameState)[];
+  if (!tables.every((kind) => Array.isArray(data[kind]) && (data[kind] as unknown[]).every(isEntity))) {
+    return { ok: false, error: DAMAGED };
   }
-  // shortcut: checks only the backup envelope and record ids/timestamps, not each field; add per-record checks if hand-edited files show up.
-  return { ok: true, state: state as unknown as GameState };
+  // Backups from before weeks were keyed by local date carry `weekStart`; convert them like the storage migration does.
+  const weeks = (data.weeks as Record<string, unknown>[]).map((w) =>
+    typeof w.weekStart === 'number' && !('week' in w) ? upgradeWeekRecord(w as never) : w,
+  );
+  const state = { ...data, weeks } as unknown as GameState;
+  const statIds = new Set(state.stats.map((s) => s.id));
+  const habitIds = new Set(state.habits.map((h) => h.id));
+  const valid =
+    tables.every((kind) => new Set(state[kind].map((r) => r.id)).size === state[kind].length) &&
+    state.stats.every(isStat) &&
+    state.habits.every((h) => isHabit(h) && h.stats.every((s) => statIds.has(s.statId))) &&
+    state.activities.every((a) => isActivity(a) && habitIds.has(a.habitId)) &&
+    state.weeks.every(isWeek);
+  return valid ? { ok: true, state } : { ok: false, error: DAMAGED };
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -47,4 +60,57 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 function isEntity(v: unknown): v is { id: string; updatedAt: number } {
   return isObject(v) && typeof v.id === 'string' && v.id !== '' && Number.isFinite(v.updatedAt);
+}
+
+const isTime = (v: unknown): v is number => Number.isFinite(v);
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+const isXp = (v: unknown) => isObject(v) && Object.values(v).every(isCount);
+
+function isStat(s: Stat): boolean {
+  return typeof s.name === 'string' && isCount(s.xp);
+}
+
+function isHabit(h: Habit): boolean {
+  const shaped =
+    typeof h.name === 'string' &&
+    UNITS.includes(h.unit) &&
+    [h.xpPerUnit, h.sessionAmount, h.minimumAmount, h.weeklyTarget].every(isTime) &&
+    Array.isArray(h.stats) &&
+    h.stats.every((s) => isObject(s) && typeof s.statId === 'string' && isTime(s.percent)) &&
+    (h.reminderTime === null || typeof h.reminderTime === 'string') &&
+    typeof h.archived === 'boolean' &&
+    isTime(h.createdAt) &&
+    (h.templateId === null || typeof h.templateId === 'string');
+  return shaped && validateHabit(h).length === 0;
+}
+
+function isActivity(a: Activity): boolean {
+  return (
+    typeof a.habitId === 'string' &&
+    isLoggableAmount(a.amount) &&
+    isTime(a.occurredAt) &&
+    (a.timed === undefined || typeof a.timed === 'boolean') &&
+    isXp(a.xp)
+  );
+}
+
+function isWeek(w: EvaluatedWeek): boolean {
+  return (
+    typeof w.week === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(w.week) &&
+    Array.isArray(w.habits) &&
+    w.habits.every(
+      (h) =>
+        isObject(h) &&
+        typeof h.habitId === 'string' &&
+        [h.weeklyTarget, h.daysDone, h.misses, h.forgiven, h.charged].every(isCount) &&
+        isXp(h.xpLost),
+    ) &&
+    isXp(w.xpLost) &&
+    Array.isArray(w.levelChanges) &&
+    w.levelChanges.every(
+      (c) => isObject(c) && (c.statId === null || typeof c.statId === 'string') && isCount(c.from) && isCount(c.to),
+    ) &&
+    (w.seenAt === undefined || w.seenAt === null || isTime(w.seenAt))
+  );
 }

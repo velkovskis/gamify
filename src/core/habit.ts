@@ -25,6 +25,9 @@ export function validateHabit(habit: Habit): string[] {
 
 const SINGULAR: Record<Unit, string> = { minutes: 'minute', pages: 'page', reps: 'rep', done: 'done' };
 
+/** Every way a Habit can be measured. */
+export const UNITS = Object.keys(SINGULAR) as Unit[];
+
 /** "minute" for 1, "minutes" otherwise. */
 export function unitName(unit: Unit, n: number): string {
   return n === 1 ? SINGULAR[unit] : unit;
