@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { HabitCard } from '../../components/HabitCard';
@@ -12,6 +12,7 @@ import {
   needsLongSessionConfirmation,
   needsOnboarding,
   TEMPLATES,
+  unseenWeeks,
   warnsOnNewHabit,
   type Habit,
   type Template,
@@ -26,6 +27,10 @@ export default function TodayScreen() {
   // A timer left on a since-archived Habit must not block every Start.
   const timer = stored && habits.some((h) => h.id === stored.habitId) ? stored : null;
   const now = Date.now();
+  const pendingWeeks = unseenWeeks(state.weeks).length;
+  useEffect(() => {
+    if (pendingWeeks) router.push('/summary');
+  }, [pendingWeeks]);
 
   function setTimer(next: RunningTimer | null) {
     saveTimer(next);

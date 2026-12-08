@@ -56,3 +56,13 @@ export function evaluateWeeks(
   }
   return { weeks, stats: [...changed.values()] };
 }
+
+/** Weeks the Monday summary hasn't shown yet, oldest first. */
+export function unseenWeeks(weeks: EvaluatedWeek[]): EvaluatedWeek[] {
+  return weeks.filter((w) => !w.seenAt).sort((a, b) => a.weekStart - b.weekStart);
+}
+
+/** Marks weeks as shown in the Monday summary; save the result so they don't show again. */
+export function markSeen(weeks: EvaluatedWeek[], now: Millis): EvaluatedWeek[] {
+  return weeks.map((w) => ({ ...w, seenAt: now, updatedAt: now }));
+}

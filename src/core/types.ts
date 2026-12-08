@@ -79,6 +79,8 @@ export interface EvaluatedWeek extends Entity {
   /** XP the Stats really lost (after the 0 floor), only Stats that lost some. */
   xpLost: XpByStat;
   levelChanges: LevelChange[];
+  /** When the Monday summary showed this week; null/missing = not shown yet. */
+  seenAt?: Millis | null;
 }
 
 /** Everything the app stores. Storage tables and Export both mirror these keys. */

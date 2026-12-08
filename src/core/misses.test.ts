@@ -1,5 +1,7 @@
 import {
   evaluateWeeks,
+  markSeen,
+  unseenWeeks,
   habitFromTemplate,
   levelOf,
   logActivity,
@@ -256,5 +258,26 @@ describe('catching up and evaluating each week exactly once', () => {
 
   test('with no Habits there is nothing to evaluate', () => {
     expect(evaluateWeeks(game({}), { now: at(14, 9), newId })).toEqual({ weeks: [], stats: [] });
+  });
+});
+
+describe('Monday summary shows each evaluated week once', () => {
+  test('two weeks ended while away: both are pending together, oldest first, with all four kinds of data; once marked seen, none are pending', () => {
+    const state = game({ stats: withXp({ fitness: 1003 }), habits: [run], activities: [done(run, at(2, 7))] });
+    const { weeks } = evaluateWeeks(state, { now: at(15, 9), newId });
+    const saved = [...state.weeks.map((w) => ({ ...w, seenAt: WEEK_1 })), ...weeks];
+
+    const pending = unseenWeeks(saved);
+    expect(pending.map((w) => w.weekStart)).toEqual([WEEK_1, WEEK_2]);
+    expect(pending[0]).toMatchObject({
+      habits: [{ habitId: 'h-run', weeklyTarget: 3, daysDone: 1, forgiven: 1, charged: 1 }],
+      xpLost: { [STAT_IDS.fitness]: 7 },
+      levelChanges: [{ statId: STAT_IDS.fitness, from: 6, to: 5 }, { statId: null }],
+    });
+
+    const seen = markSeen(pending, at(15, 9));
+    expect(seen.map((w) => w.seenAt)).toEqual([at(15, 9), at(15, 9)]);
+    const after = saved.map((w) => seen.find((s) => s.id === w.id) ?? w);
+    expect(unseenWeeks(after)).toEqual([]);
   });
 });
