@@ -8,6 +8,7 @@ export * from './goal';
 export * from './levels';
 export * from './onboarding';
 export * from './week';
+export * from './lastExport';
 export * from './misses';
 export * from './habit';
 export * from './reminders';

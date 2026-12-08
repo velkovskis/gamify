@@ -1,4 +1,4 @@
-import type { Activity, Habit, Measure, Millis, StatShare, XpByStat } from './types';
+import type { Habit, Measure, Millis, StatShare, XpByStat } from './types';
 
 /** Splits whole XP by percentages; leftovers go to the largest remainders so no XP is created or lost. */
 export function splitXp(total: number, shares: StatShare[]): XpByStat {
@@ -53,11 +53,6 @@ export const ACTION_GOAL_COMPLETION_BONUS_XP = 50;
 export function activityXp(owner: Pick<Habit, 'measure' | 'stats'>, amount: number, timed = false): XpByStat {
   if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
   return splitXp(Math.round(amount * XP_PER[owner.measure]) + (timed ? TIMER_BONUS_XP : 0), owner.stats);
-}
-
-/** An Activity as stored before Goals (storage before migration v5, backup version 1): no Goal, no Goal bonus. */
-export function upgradeActivityRecord(record: Omit<Activity, 'goalId' | 'goalBonusXp'>): Activity {
-  return { goalId: null, goalBonusXp: 0, ...record };
 }
 
 /** All the XP in a per-Stat split. */

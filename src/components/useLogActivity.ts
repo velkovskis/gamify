@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 
-import { logActivity, type Goal, type Habit } from '../core';
+import { isGoal, logActivity, type Goal, type Habit } from '../core';
 import { useGame } from '../storage/GameStore';
 import { useTimer } from '../storage/timer';
 import { celebrate, confirmLongActivity } from './alerts';
@@ -19,7 +19,7 @@ export function useLogActivity(): (owner: Habit | Goal, amount: number, startedA
     const saved = await save((s) => {
       const now = Date.now();
       // The latest Goal, so a Goal finished by an earlier save refuses this one instead of finishing twice.
-      const current = 'targetMinutes' in owner ? s.goals.find((g) => g.id === owner.id)! : owner;
+      const current = isGoal(owner) ? s.goals.find((g) => g.id === owner.id)! : owner;
       const { activity, stats, finishedGoal } = logActivity(current, s, {
         id,
         amount,

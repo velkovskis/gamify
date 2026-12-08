@@ -1,6 +1,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
+import { logsOnItsOwn } from '../core';
 import { useGame } from './GameStore';
 
 /**
@@ -46,6 +47,6 @@ export function useTimer(): [RunningTimer | null, (timer: RunningTimer | null) =
   const live =
     stored &&
     (state.habits.some((h) => h.id === stored.habitId && !h.archived) ||
-      state.goals.some((g) => g.id === stored.goalId && !g.removed && g.finishedAt === null && g.habitId === null));
+      state.goals.some((g) => g.id === stored.goalId && logsOnItsOwn(g)));
   return [live ? stored : null, setTimer];
 }

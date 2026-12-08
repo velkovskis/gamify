@@ -28,8 +28,8 @@ interface Game {
   save(update: Changes | ((state: GameState) => Changes)): Promise<Saved>;
   /** Import: replaces all stored data with `state` in one transaction. */
   replace(state: GameState): Promise<void>;
-  /** Deletes one record for good (e.g. a Reward). */
-  remove(table: keyof GameState, id: string): Promise<void>;
+  /** Deletes a Reward for good. */
+  deleteReward(id: string): Promise<void>;
 }
 
 const GameContext = createContext<Game | null>(null);
@@ -102,11 +102,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [db, enqueue],
   );
 
-  const remove = useCallback(
-    (table: keyof GameState, id: string) =>
+  const deleteReward = useCallback(
+    (id: string) =>
       enqueue(async () => {
-        await deleteRecord(db, table, id);
-        latest.current = { ...latest.current!, [table]: (latest.current![table] as Entity[]).filter((r) => r.id !== id) };
+        await deleteRecord(db, 'rewards', id);
+        latest.current = { ...latest.current!, rewards: latest.current!.rewards.filter((r) => r.id !== id) };
         setState(latest.current);
       }),
     [db, enqueue],
@@ -125,7 +125,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [state, save]);
 
   if (!state) return null;
-  return <GameContext.Provider value={{ state, save, replace, remove }}>{children}</GameContext.Provider>;
+  return <GameContext.Provider value={{ state, save, replace, deleteReward }}>{children}</GameContext.Provider>;
 }
 
 export function useGame(): Game {

@@ -3,15 +3,23 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { hours } from '../components/GoalCard';
 import { NumberInput } from '../components/NumberInput';
 import { Screen } from '../components/Screen';
 import { celebrate, confirmRemoveGoal } from '../components/alerts';
-import { evenShares, finishIfReached, linkableHabits, measureName, validateGoal, type Goal, type Measure } from '../core';
+import {
+  finishIfReached,
+  goalShares,
+  hours,
+  linkableHabits,
+  MEASURES,
+  measureName,
+  minutesFromHours,
+  toggleStat,
+  validateGoal,
+  type Goal,
+  type Measure,
+} from '../core';
 import { useGame } from '../storage/GameStore';
-
-/** A standalone Goal holds at most this many Stats; picking them splits its XP evenly, like a Habit. */
-const MAX_STATS = 2;
 
 /**
  * Goal editor: `/goal` creates a Timed or Action Goal, `/goal?id=<id>` edits an open one (its Measure stays fixed).
@@ -21,7 +29,6 @@ export default function GoalEditor() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { state, save } = useGame();
   const existing = state.goals.find((g) => g.id === id);
-  const existingStatIds = existing?.stats.map((s) => s.statId) ?? [];
   const shownHours = existing?.targetMinutes ? hours(existing.targetMinutes) : '';
   // Inputs stay strings while typing; validateGoal judges the parsed values on save.
   const [form, setForm] = useState(() => ({
@@ -29,44 +36,33 @@ export default function GoalEditor() {
     measure: existing?.measure ?? ('timed' as Measure),
     targetHours: shownHours,
     deadline: existing?.deadline ?? '',
-    statIds: existingStatIds,
+    statIds: existing?.stats.map((s) => s.statId) ?? [],
   }));
   const [errors, setErrors] = useState<string[]>([]);
-  // A linked Goal takes its Stat XP through the Habit, so it picks a Habit instead of Stats. Only Timed Goals link.
+  // A linked Goal takes its Stat XP through the Habit, so it picks a Habit instead of Stats. Only offered Habits stay picked.
   const [pickedHabitId, setHabitId] = useState<string | null>(existing?.habitId ?? null);
-  const habitId = form.measure === 'timed' ? pickedHabitId : null;
-  // This Goal's own Habit stays offered, so it can be kept or switched.
-  const others = { habits: state.habits, goals: state.goals.filter((g) => g.id !== existing?.id) };
-  const habits = form.measure === 'timed' ? linkableHabits(others) : [];
+  const habits = linkableHabits(state, { id: existing?.id, measure: form.measure });
+  const habitId = habits.some((h) => h.id === pickedHabitId) ? pickedHabitId : null;
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
-
-  function toggleStat(statId: string) {
-    const { statIds } = form;
-    if (statIds.includes(statId)) set({ statIds: statIds.filter((s) => s !== statId) });
-    else if (statIds.length < MAX_STATS) set({ statIds: [...statIds, statId] });
-  }
 
   async function submit() {
     const now = Date.now();
-    // An unchanged Stat selection keeps the stored split (e.g. a removed Habit's 80/20); a new one splits evenly.
-    const sameStats =
-      form.statIds.length === existingStatIds.length && form.statIds.every((s) => existingStatIds.includes(s));
     const goal: Goal = {
       ...(existing ?? { id: randomUUID(), createdAt: now, finishedAt: null, removed: false, completionBonusXp: 0 }),
       updatedAt: now,
       name: form.name.trim(),
       measure: form.measure,
       // An untouched field keeps the exact stored minutes (the field shows them rounded to 0.1 hours).
-      // An empty field is NaN, so validation refuses it rather than reading it as 0.
       targetMinutes:
         form.measure === 'action'
           ? null
           : existing && form.targetHours === shownHours
             ? existing.targetMinutes
-            : Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
+            : minutesFromHours(form.targetHours),
       deadline: form.deadline.trim() || null,
       habitId,
-      stats: habitId !== null ? [] : sameStats && existing ? existing.stats : evenShares(form.statIds),
+      // An unchanged Stat selection keeps the stored split (e.g. a removed Habit's 80/20).
+      stats: goalShares(habitId, form.statIds, existing?.stats),
     };
     const problems = validateGoal(goal, state);
     setErrors(problems);
@@ -93,7 +89,7 @@ export default function GoalEditor() {
         <Text>{measureName(form.measure)}</Text>
       ) : (
         <View style={styles.row}>
-          {(['timed', 'action'] as const).map((measure) => (
+          {MEASURES.map((measure) => (
             <Pressable
               key={measure}
               onPress={() => set({ measure })}
@@ -158,7 +154,7 @@ export default function GoalEditor() {
               return (
                 <Pressable
                   key={stat.id}
-                  onPress={() => toggleStat(stat.id)}
+                  onPress={() => set({ statIds: toggleStat(form.statIds, stat.id) })}
                   style={[styles.chip, on && styles.chipOn]}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}

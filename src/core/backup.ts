@@ -1,7 +1,10 @@
+import { upgradeActivityRecord } from './activity';
+import { validateGoal } from './goal';
 import { MEASURES, upgradeHabitRecord, validateHabit } from './habit';
 import { upgradeWeekRecord } from './misses';
+import { validateReward } from './rewards';
 import type { Activity, EvaluatedWeek, GameState, Goal, Habit, Millis, Reward, Stat, StatShare } from './types';
-import { isLoggableAmount, upgradeActivityRecord } from './xp';
+import { isLoggableAmount } from './xp';
 
 /** Backup file format version. Bump it when a stored record changes shape in a way old Imports can't read. */
 export const BACKUP_VERSION = 2;
@@ -71,7 +74,7 @@ export function importBackup(text: string): ImportResult {
         (a.goalId === null || goalIds.has(a.goalId)),
     ) &&
     state.weeks.every(isWeek) &&
-    state.goals.every((g) => isGoal(g, statIds, habitsById)) &&
+    state.goals.every((g) => isGoal(g, statIds, state)) &&
     state.rewards.every((r) => isReward(r) && (r.statId === null || statIds.has(r.statId)));
   return valid ? { ok: true, state } : { ok: false, error: DAMAGED };
 }
@@ -139,7 +142,6 @@ function isWeek(w: EvaluatedWeek): boolean {
   );
 }
 
-const isName = (v: unknown) => typeof v === 'string' && v.trim() !== '';
 const isDateKey = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /** 1–2 distinct known Stats with positive percentages adding up to 100. */
@@ -154,35 +156,31 @@ function isShares(shares: StatShare[], statIds: Set<string>): boolean {
   );
 }
 
-function isGoal(g: Goal, statIds: Set<string>, habits: Map<string, Habit>): boolean {
-  // Only a Timed Goal links, to a Timed Habit, and then has no Stats of its own (its XP goes through the Habit).
-  const linkOk =
-    g.habitId === null
-      ? isShares(g.stats, statIds)
-      : g.measure === 'timed' && habits.get(g.habitId)?.measure === 'timed' && Array.isArray(g.stats) && g.stats.length === 0;
-  return (
-    isName(g.name) &&
+function isGoal(g: Goal, statIds: Set<string>, state: GameState): boolean {
+  const shaped =
+    typeof g.name === 'string' &&
     MEASURES.includes(g.measure) &&
-    (g.measure === 'timed' ? isTime(g.targetMinutes) && g.targetMinutes > 0 : g.targetMinutes === null) &&
-    (g.deadline === null || isDateKey(g.deadline)) &&
-    (g.habitId === null || typeof g.habitId === 'string') &&
-    linkOk &&
+    (g.measure === 'timed' ? isTime(g.targetMinutes) : g.targetMinutes === null) &&
+    (g.deadline === null || typeof g.deadline === 'string') &&
+    Array.isArray(g.stats) &&
+    (g.habitId === null ? isShares(g.stats, statIds) : state.habits.some((h) => h.id === g.habitId)) &&
     isTime(g.createdAt) &&
     (g.finishedAt === null || isTime(g.finishedAt)) &&
     typeof g.removed === 'boolean' &&
-    isCount(g.completionBonusXp)
-  );
+    isCount(g.completionBonusXp);
+  // Checked like a new Goal against the others, so a finished one isn't refused as an edit; the link rules then also
+  // refuse one Habit feeding two open Goals, or an open Goal fed by a removed Habit.
+  const others = { habits: state.habits, goals: state.goals.filter((o) => o.id !== g.id) };
+  return shaped && validateGoal(g, others).length === 0;
 }
 
 function isReward(r: Reward): boolean {
-  return (
-    isName(r.name) &&
+  const shaped =
+    typeof r.name === 'string' &&
     (r.statId === null || typeof r.statId === 'string') &&
-    Number.isInteger(r.level) &&
-    r.level >= 2 &&
     isTime(r.createdAt) &&
     (r.unlockedAt === null || isTime(r.unlockedAt)) &&
     // Taken comes only after Unlocked.
-    (r.takenAt === null || (isTime(r.takenAt) && r.unlockedAt !== null))
-  );
+    (r.takenAt === null || (isTime(r.takenAt) && r.unlockedAt !== null));
+  return shaped && validateReward(r, []).length === 0;
 }

@@ -1,4 +1,4 @@
-import { finishIfReached, openLinkedGoal } from './goal';
+import { finishIfReached, goalStatus, isGoal, logsOnItsOwn, openLinkedGoal } from './goal';
 import type { XpSources } from './levels';
 import { applyXp } from './stats';
 import type { Activity, Goal, Habit, Millis, Stat } from './types';
@@ -32,10 +32,13 @@ export function logActivity(
     timed = false,
   }: { id: string; amount: number; occurredAt: Millis; now: Millis; timed?: boolean },
 ): Logged {
-  const goal = 'targetMinutes' in owner ? owner : openLinkedGoal(owner.id, game.goals);
-  if (goal?.removed) throw new Error('This Goal was removed');
-  if (goal && goal.finishedAt !== null) throw new Error('This Goal is finished');
-  if (goal === owner && goal.habitId !== null) throw new Error('Log this Goal through its Habit');
+  const goal = isGoal(owner) ? owner : openLinkedGoal(owner.id, game.goals);
+  if (goal === owner && !logsOnItsOwn(goal)) {
+    const status = goalStatus(goal);
+    throw new Error(
+      status === 'removed' ? 'This Goal was removed' : status === 'finished' ? 'This Goal is finished' : 'Log this Goal through its Habit',
+    );
+  }
   const xp = activityXp(owner, amount, timed);
   const goalBonusXp = goal ? Math.round(totalXp(xp) * GOAL_ACTIVITY_BONUS) : 0;
   const activity: Activity = {
@@ -55,4 +58,9 @@ export function logActivity(
     goalBonusXp,
     finishedGoal: goal && finishIfReached(goal, [...game.activities, activity], now),
   };
+}
+
+/** An Activity as stored before Goals (storage before migration v5, backup version 1): no Goal, no Goal bonus. */
+export function upgradeActivityRecord(record: Omit<Activity, 'goalId' | 'goalBonusXp'>): Activity {
+  return { goalId: null, goalBonusXp: 0, ...record };
 }
