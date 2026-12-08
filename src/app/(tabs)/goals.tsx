@@ -31,6 +31,7 @@ export default function GoalsScreen() {
           onStart={() => setTimer({ goalId: goal.id, startedAt: Date.now() })}
           onDiscard={() => setTimer(null)}
           onLog={(amount, startedAt) => onLog(goal, amount, startedAt)}
+          onDone={() => onLog(goal, 1)}
         />
       ))}
       <Button title="+ New Goal" onPress={() => router.push('/goal')} />
@@ -39,7 +40,8 @@ export default function GoalsScreen() {
         <View key={goal.id} style={styles.finished}>
           <Text style={styles.name}>{goal.name}</Text>
           <Text>
-            {`${hours(goal.targetMinutes!)} hours, finished ${new Date(goal.finishedAt!).toLocaleDateString()}, `}
+            {goal.measure === 'timed' && `${hours(goal.targetMinutes!)} hours, `}
+            {`finished ${new Date(goal.finishedAt!).toLocaleDateString()}, `}
             {`+${goal.completionBonusXp} bonus XP`}
           </Text>
         </View>

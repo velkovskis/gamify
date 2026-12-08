@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Button, StyleSheet, Text, View } from 'react-native';
 
 import { deadlineLabel, type Goal } from '../core';
 import { TimerControls } from './TimerControls';
 
 interface Props {
   goal: Goal;
-  /** Minutes logged toward it so far. */
+  /** Minutes logged toward it so far (Timed). */
   progress: number;
   now: number;
   /** Start time of this Goal's running timer, or null. */
@@ -15,6 +15,8 @@ interface Props {
   onStart(): void;
   onDiscard(): void;
   onLog(amount: number, startedAt: number): void;
+  /** Action Goals: one Done finishes it. */
+  onDone(): void;
 }
 
 /** Minutes as hours for screens, to one decimal: 90 → "1.5". */
@@ -22,16 +24,22 @@ export function hours(minutes: number): string {
   return String(Math.round(minutes / 6) / 10);
 }
 
-/** One open Goal on the Goals tab: progress toward its target, the deadline countdown, and its own timer. */
-export function GoalCard({ goal, progress, now, startedAt, blocked, onStart, onDiscard, onLog }: Props) {
+/** One open Goal on the Goals tab: progress toward its target and its own timer (Timed) or Done (Action), and the deadline countdown. */
+export function GoalCard({ goal, progress, now, startedAt, blocked, onStart, onDiscard, onLog, onDone }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.name}>{goal.name}</Text>
-      <Text>
-        {hours(progress)} / {hours(goal.targetMinutes!)} hours
-      </Text>
+      {goal.measure === 'timed' && (
+        <Text>
+          {hours(progress)} / {hours(goal.targetMinutes!)} hours
+        </Text>
+      )}
       {goal.deadline && <Text>{deadlineLabel(goal.deadline, now)}</Text>}
-      <TimerControls startedAt={startedAt} blocked={blocked} onStart={onStart} onDiscard={onDiscard} onLog={onLog} />
+      {goal.measure === 'timed' ? (
+        <TimerControls startedAt={startedAt} blocked={blocked} onStart={onStart} onDiscard={onDiscard} onLog={onLog} />
+      ) : (
+        <Button title="Done" onPress={onDone} />
+      )}
     </View>
   );
 }
