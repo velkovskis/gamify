@@ -7,6 +7,8 @@ interface Props {
   habit: Habit;
   /** Days with an Activity this week, shown against the Weekly target. */
   daysDone: number;
+  /** Name of the open Goal this Habit feeds, or null. */
+  goalName: string | null;
   /** Start time of this Habit's running timer, or null. */
   startedAt: number | null;
   /** Another timer is running (one at a time). */
@@ -22,7 +24,18 @@ interface Props {
 }
 
 /** One Habit on the Habits tab: a timer for a Timed Habit, one tap "Done" for an Action. */
-export function HabitCard({ habit, daysDone, startedAt, blocked, onStart, onDiscard, onLog, onEdit, onRemove }: Props) {
+export function HabitCard({
+  habit,
+  daysDone,
+  goalName,
+  startedAt,
+  blocked,
+  onStart,
+  onDiscard,
+  onLog,
+  onEdit,
+  onRemove,
+}: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.name} onPress={onEdit} accessibilityRole="link">
@@ -31,6 +44,7 @@ export function HabitCard({ habit, daysDone, startedAt, blocked, onStart, onDisc
       <Text>
         {daysDone}/{habit.weeklyTarget} days this week
       </Text>
+      {goalName !== null && <Text>Feeds Goal: {goalName}</Text>}
       {habit.measure === 'action' ? (
         <Button title="Done" onPress={() => onLog(1)} />
       ) : (

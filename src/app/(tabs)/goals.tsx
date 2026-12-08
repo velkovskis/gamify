@@ -25,6 +25,7 @@ export default function GoalsScreen() {
           key={goal.id}
           goal={goal}
           progress={goalProgress(goal, state.activities)}
+          habitName={state.habits.find((h) => h.id === goal.habitId)?.name ?? null}
           now={now}
           startedAt={timer?.goalId === goal.id ? timer.startedAt : null}
           blocked={!!timer && timer.goalId !== goal.id}

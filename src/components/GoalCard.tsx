@@ -8,6 +8,8 @@ interface Props {
   /** Minutes logged toward it so far (Timed). */
   progress: number;
   now: number;
+  /** Name of the Habit feeding it; a linked Goal is logged through that Habit, so it has no timer of its own. */
+  habitName: string | null;
   /** Start time of this Goal's running timer, or null. */
   startedAt: number | null;
   /** Another timer is running (one at a time). */
@@ -24,8 +26,8 @@ export function hours(minutes: number): string {
   return String(Math.round(minutes / 6) / 10);
 }
 
-/** One open Goal on the Goals tab: progress toward its target and its own timer (Timed) or Done (Action), and the deadline countdown. */
-export function GoalCard({ goal, progress, now, startedAt, blocked, onStart, onDiscard, onLog, onDone }: Props) {
+/** One open Goal on the Goals tab: progress toward its target and its own timer (standalone Timed) or Done (standalone Action), and the deadline countdown. */
+export function GoalCard({ goal, progress, now, habitName, startedAt, blocked, onStart, onDiscard, onLog, onDone }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.name}>{goal.name}</Text>
@@ -35,7 +37,9 @@ export function GoalCard({ goal, progress, now, startedAt, blocked, onStart, onD
         </Text>
       )}
       {goal.deadline && <Text>{deadlineLabel(goal.deadline, now)}</Text>}
-      {goal.measure === 'timed' ? (
+      {habitName !== null ? (
+        <Text>Fed by {habitName}</Text>
+      ) : goal.measure === 'timed' ? (
         <TimerControls startedAt={startedAt} blocked={blocked} onStart={onStart} onDiscard={onDiscard} onLog={onLog} />
       ) : (
         <Button title="Done" onPress={onDone} />
