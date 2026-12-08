@@ -1,4 +1,4 @@
-import { daysDone, habitFromTemplate, logActivity, starterStats, TEMPLATES, type Activity, type Millis } from '.';
+import { daysDone, doneDays, habitFromTemplate, logActivity, starterStats, TEMPLATES, type Activity, type Millis } from '.';
 
 // Mon 7 Dec 2026 – Sun 13 Dec 2026, local time.
 const at = (day: number, hour: number, minute = 0): Millis => new Date(2026, 11, day, hour, minute).getTime();
@@ -44,5 +44,11 @@ describe("this week's progress toward the Weekly target", () => {
     const activities = [logRead('a1', 30, at(8, 7), run)];
 
     expect(daysDone(read.id, activities, NOW)).toBe(0);
+  });
+
+  test('the days done come back oldest first, whatever order they were logged in', () => {
+    const activities = [logRead('a1', 30, at(9, 20)), logRead('a2', 30, at(7, 8)), logRead('a3', 5, at(9, 22))];
+
+    expect(doneDays(read.id, activities, NOW)).toEqual([at(7, 0), at(9, 0)]);
   });
 });

@@ -1,11 +1,12 @@
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Button } from '../components/Button';
 import { NumberInput } from '../components/NumberInput';
 import { Screen } from '../components/Screen';
 import { celebrate, confirmDeleteReward } from '../components/alerts';
+import { Chip, ChipRow, Errors, Input, Label } from '../components/form';
 import { REWARD_SUGGESTIONS, validateReward, type Reward } from '../core';
 import { useGame } from '../storage/GameStore';
 
@@ -50,54 +51,30 @@ export default function RewardEditor() {
   const targets = [{ id: null, name: 'Overall' }, ...state.stats];
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
+    <Screen contentContainerStyle={{ gap: 8 }}>
       <Stack.Screen options={{ headerShown: true, title: existing ? 'Edit Reward' : 'New Reward' }} />
 
-      <Text style={styles.label}>Name</Text>
-      <TextInput style={styles.input} value={form.name} onChangeText={(name) => set({ name })} placeholder="e.g. Dinner out" />
-      <View style={styles.row}>
+      <Label>Name</Label>
+      <Input value={form.name} onChangeText={(name) => set({ name })} placeholder="e.g. Dinner out" />
+      <ChipRow>
         {REWARD_SUGGESTIONS.map((name) => (
-          <Pressable key={name} onPress={() => set({ name })} style={styles.chip} accessibilityRole="button">
-            <Text>{name}</Text>
-          </Pressable>
+          <Chip key={name} label={name} onPress={() => set({ name })} />
         ))}
-      </View>
+      </ChipRow>
 
-      <Text style={styles.label}>Unlocks at the Level of</Text>
-      <View style={styles.row}>
+      <Label>Unlocks at the Level of</Label>
+      <ChipRow>
         {targets.map((t) => (
-          <Pressable
-            key={t.id ?? 'overall'}
-            onPress={() => set({ statId: t.id })}
-            style={[styles.chip, form.statId === t.id && styles.chipOn]}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: form.statId === t.id }}
-          >
-            <Text>{t.name}</Text>
-          </Pressable>
+          <Chip key={t.id ?? 'overall'} role="radio" label={t.name} selected={form.statId === t.id} onPress={() => set({ statId: t.id })} />
         ))}
-      </View>
+      </ChipRow>
 
-      <Text style={styles.label}>Level</Text>
+      <Label>Level</Label>
       <NumberInput value={form.level} onChange={(level) => set({ level })} placeholder="e.g. 5" />
 
-      {errors.map((e) => (
-        <Text key={e} style={styles.error}>
-          {e}
-        </Text>
-      ))}
+      <Errors errors={errors} />
       <Button title="Save" onPress={submit} />
-      {existing && <Button title="Delete" color="#c92a2a" onPress={() => onDelete(existing)} />}
+      {existing && <Button title="Delete" variant="danger" onPress={() => onDelete(existing)} />}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { gap: 8 },
-  label: { marginTop: 8, fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#f1f3f5' },
-  chipOn: { backgroundColor: '#a5d8ff' },
-  error: { color: '#c92a2a' },
-});

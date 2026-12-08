@@ -11,14 +11,19 @@ export function weekStart(t: Millis): Millis {
   return d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
 }
 
-/** Days in the week containing `weekOf` with at least one Activity of the Habit: what counts toward its Weekly target. */
-export function daysDone(habitId: string, activities: Activity[], weekOf: Millis): number {
+/** The days (local midnights, oldest first) in the week containing `weekOf` with at least one Activity of the Habit. */
+export function doneDays(habitId: string, activities: Activity[], weekOf: Millis): Millis[] {
   const week = weekStart(weekOf);
   const days = new Set<Millis>();
   for (const a of activities) {
     if (a.habitId === habitId && weekStart(a.occurredAt) === week) days.add(dayStart(a.occurredAt));
   }
-  return days.size;
+  return [...days].sort((a, b) => a - b);
+}
+
+/** How many days `doneDays` finds: what counts toward the Habit's Weekly target. */
+export function daysDone(habitId: string, activities: Activity[], weekOf: Millis): number {
+  return doneDays(habitId, activities, weekOf).length;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

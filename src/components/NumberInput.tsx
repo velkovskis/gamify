@@ -1,9 +1,11 @@
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import { Input } from './form';
 
 /** A short numeric text field; the value stays a string while typing. */
 export function NumberInput(props: { value: string; onChange(v: string): void; decimal?: boolean; placeholder?: string }) {
   return (
-    <TextInput
+    <Input
       style={styles.input}
       value={props.value}
       onChangeText={props.onChange}
@@ -14,5 +16,5 @@ export function NumberInput(props: { value: string; onChange(v: string): void; d
 }
 
 const styles = StyleSheet.create({
-  input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8, minWidth: 72 },
+  input: { alignSelf: 'flex-start', minWidth: 96 },
 });

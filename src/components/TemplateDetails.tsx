@@ -1,9 +1,11 @@
 import { StyleSheet, Text } from 'react-native';
 
 import { amountLabel, statName, XP_PER, type Stat, type Template } from '../core';
+import { themed, type } from './theme';
 
 /** How a Template is measured, its XP, and the Stats it feeds. */
 export function TemplateDetails({ template, stats }: { template: Template; stats: Stat[] }) {
+  const styles = useStyles();
   const lines =
     template.measure === 'action'
       ? [`Done = ${XP_PER.action} XP`]
@@ -21,4 +23,4 @@ export function TemplateDetails({ template, stats }: { template: Template; stats
   );
 }
 
-const styles = StyleSheet.create({ detail: { color: '#495057' } });
+const useStyles = themed((c) => StyleSheet.create({ detail: { ...type.small, color: c.onSurfaceVariant } }));

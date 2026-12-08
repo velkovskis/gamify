@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { amountLabel, isLoggableAmount, timedMinutes, trimmedMinutes } from '../core';
+import { Button } from './Button';
+import { Input } from './form';
+import { themed, type } from './theme';
 
 interface Props {
   /** Start time of this card's running timer, or null. */
@@ -20,11 +23,24 @@ function loggable(text: string): number | null {
   return text.trim() !== '' && isLoggableAmount(n) ? n : null;
 }
 
-/** Start → Stop → trim and Save (or Discard): the one timer flow, shared by Timed Habits and standalone Timed Goals. */
+/**
+ * Start → Stop → trim and Save (or Discard): the one timer flow, shared by Timed Habits and standalone Timed Goals.
+ * Once started it draws for a flooded (primary) card, which the card switches to while `startedAt` is set.
+ */
 export function TimerControls({ startedAt, blocked, onStart, onDiscard, onLog }: Props) {
+  const styles = useStyles();
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
   const amount = loggable(amountText);
+  // Elapsed minutes only change once a minute, so a slow tick is enough.
+  const [now, setNow] = useState(Date.now);
+  const running = startedAt !== null && stoppedAt === null;
+  useEffect(() => {
+    if (!running) return;
+    setNow(Date.now());
+    const tick = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(tick);
+  }, [running]);
 
   if (startedAt !== null && stoppedAt !== null) {
     const measured = timedMinutes(startedAt, stoppedAt);
@@ -34,10 +50,11 @@ export function TimerControls({ startedAt, blocked, onStart, onDiscard, onLog }:
       setAmountText('');
     };
     return (
-      <>
-        <Text>Timed {amountLabel('timed', measured)}. Trim it if the timer ran too long:</Text>
-        <TextInput style={styles.input} keyboardType="number-pad" value={amountText} onChangeText={setAmountText} />
+      <View style={styles.trim}>
+        <Text style={styles.onFlood}>Timed {amountLabel('timed', measured)}. Trim it if the timer ran too long:</Text>
+        <Input keyboardType="number-pad" value={amountText} onChangeText={setAmountText} accessibilityLabel="Minutes to save" />
         <Button
+          variant="inverse"
           title={trimmed === null ? 'Save' : `Save ${amountLabel('timed', trimmed)}`}
           disabled={!isLoggableAmount(trimmed ?? 0)}
           onPress={() => {
@@ -46,36 +63,48 @@ export function TimerControls({ startedAt, blocked, onStart, onDiscard, onLog }:
           }}
         />
         <Button
+          variant="inverseText"
           title="Discard"
-          color="#888"
           onPress={() => {
             onDiscard();
             reset();
           }}
         />
-      </>
+      </View>
     );
   }
 
   if (startedAt !== null) {
     return (
-      <>
-        <Text>Timing since {new Date(startedAt).toLocaleTimeString()}</Text>
+      <View style={styles.running}>
+        <View style={styles.elapsed}>
+          {/* `now` is from the last tick, which can be just before a timer that has only now started. */}
+          <Text style={styles.minutes}>{amountLabel('timed', timedMinutes(startedAt, Math.max(now, startedAt)))}</Text>
+          <Text style={styles.since}>Timing since {new Date(startedAt).toLocaleTimeString()}</Text>
+        </View>
         <Button
+          variant="inverse"
           title="Stop"
           onPress={() => {
-            const now = Date.now();
-            setStoppedAt(now);
-            setAmountText(String(timedMinutes(startedAt, now)));
+            const stopped = Date.now();
+            setStoppedAt(stopped);
+            setAmountText(String(timedMinutes(startedAt, stopped)));
           }}
         />
-      </>
+      </View>
     );
   }
 
   return <Button title="Start" disabled={blocked} onPress={onStart} />;
 }
 
-const styles = StyleSheet.create({
-  input: { padding: 8, borderRadius: 8, backgroundColor: '#fff', fontSize: 16 },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    running: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    trim: { gap: 8 },
+    elapsed: { flex: 1 },
+    minutes: { ...type.headline, ...type.numeral, color: c.onFlood },
+    since: { ...type.small, color: c.onFloodMuted },
+    onFlood: { ...type.body, color: c.onFlood },
+  }),
+);

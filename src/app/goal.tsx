@@ -1,11 +1,14 @@
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Button } from '../components/Button';
 import { NumberInput } from '../components/NumberInput';
 import { Screen } from '../components/Screen';
 import { celebrate, confirmRemoveGoal } from '../components/alerts';
+import { Chip, ChipRow, Errors, Input, Label } from '../components/form';
+import { themed, type } from '../components/theme';
 import {
   finishIfReached,
   goalShares,
@@ -26,6 +29,7 @@ import { useGame } from '../storage/GameStore';
  * A Timed Goal can link to a Timed Habit instead of picking Stats.
  */
 export default function GoalEditor() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { state, save } = useGame();
   const existing = state.goals.find((g) => g.id === id);
@@ -81,31 +85,22 @@ export default function GoalEditor() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
+    <Screen contentContainerStyle={{ gap: 8 }}>
       <Stack.Screen options={{ headerShown: true, title: existing ? 'Edit Goal' : 'New Goal' }} />
 
-      <Text style={styles.label}>Measure</Text>
+      <Label>Measure</Label>
       {existing ? (
-        <Text>{measureName(form.measure)}</Text>
+        <Text style={styles.fixed}>{measureName(form.measure)}</Text>
       ) : (
-        <View style={styles.row}>
+        <ChipRow>
           {MEASURES.map((measure) => (
-            <Pressable
-              key={measure}
-              onPress={() => set({ measure })}
-              style={[styles.chip, form.measure === measure && styles.chipOn]}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: form.measure === measure }}
-            >
-              <Text>{measureName(measure)}</Text>
-            </Pressable>
+            <Chip key={measure} role="radio" label={measureName(measure)} selected={form.measure === measure} onPress={() => set({ measure })} />
           ))}
-        </View>
+        </ChipRow>
       )}
 
-      <Text style={styles.label}>Name</Text>
-      <TextInput
-        style={styles.input}
+      <Label>Name</Label>
+      <Input
         value={form.name}
         onChangeText={(name) => set({ name })}
         placeholder={form.measure === 'timed' ? 'e.g. Play guitar 50 hours' : 'e.g. Sign up for a 5K'}
@@ -113,86 +108,53 @@ export default function GoalEditor() {
 
       {form.measure === 'timed' && (
         <>
-          <Text style={styles.label}>Target (hours)</Text>
-          <NumberInput
-            decimal
-            value={form.targetHours}
-            onChange={(targetHours) => set({ targetHours })}
-            placeholder="e.g. 50"
-          />
+          <Label>Target (hours)</Label>
+          <NumberInput decimal value={form.targetHours} onChange={(targetHours) => set({ targetHours })} placeholder="e.g. 50" />
         </>
       )}
 
       {habits.length > 0 && (
         <>
-          <Text style={styles.label}>Linked Habit (optional)</Text>
-          <View style={styles.row}>
+          <Label>Linked Habit (optional)</Label>
+          <ChipRow>
             {habits.map((habit) => {
               const on = habitId === habit.id;
-              return (
-                <Pressable
-                  key={habit.id}
-                  onPress={() => setHabitId(on ? null : habit.id)}
-                  style={[styles.chip, on && styles.chipOn]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                >
-                  <Text>{habit.name}</Text>
-                </Pressable>
-              );
+              return <Chip key={habit.id} role="radio" label={habit.name} selected={on} onPress={() => setHabitId(on ? null : habit.id)} />;
             })}
-          </View>
+          </ChipRow>
         </>
       )}
 
       {habitId === null && (
         <>
-          <Text style={styles.label}>Stats (pick 1 or 2)</Text>
-          <View style={styles.row}>
-            {state.stats.map((stat) => {
-              const on = form.statIds.includes(stat.id);
-              return (
-                <Pressable
-                  key={stat.id}
-                  onPress={() => set({ statIds: toggleStat(form.statIds, stat.id) })}
-                  style={[styles.chip, on && styles.chipOn]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                >
-                  <Text>{stat.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Label>Stats (pick 1 or 2)</Label>
+          <ChipRow>
+            {state.stats.map((stat) => (
+              <Chip
+                key={stat.id}
+                role="checkbox"
+                label={stat.name}
+                selected={form.statIds.includes(stat.id)}
+                onPress={() => set({ statIds: toggleStat(form.statIds, stat.id) })}
+              />
+            ))}
+          </ChipRow>
         </>
       )}
 
-      <Text style={styles.label}>Deadline (optional)</Text>
-      <TextInput
-        style={styles.input}
+      <Label>Deadline (optional)</Label>
+      <Input
         value={form.deadline}
         onChangeText={(deadline) => set({ deadline })}
         placeholder="YYYY-MM-DD, e.g. 2027-03-01"
         keyboardType="numbers-and-punctuation"
       />
 
-      {errors.map((e) => (
-        <Text key={e} style={styles.error}>
-          {e}
-        </Text>
-      ))}
+      <Errors errors={errors} />
       <Button title="Save" onPress={submit} />
-      {existing && <Button title="Remove" color="#c92a2a" onPress={() => remove(existing)} />}
+      {existing && <Button title="Remove" variant="danger" onPress={() => remove(existing)} />}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { gap: 8 },
-  label: { marginTop: 8, fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#f1f3f5' },
-  chipOn: { backgroundColor: '#a5d8ff' },
-  error: { color: '#c92a2a' },
-});
+const useStyles = themed((c) => StyleSheet.create({ fixed: { ...type.body, color: c.onSurface } }));

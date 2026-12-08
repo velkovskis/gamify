@@ -1,15 +1,22 @@
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '../components/Button';
 import { Screen } from '../components/Screen';
+import { Stamp } from '../components/Stamps';
 import { TemplateDetails } from '../components/TemplateDetails';
+import { habitInk, themed, type, useColors } from '../components/theme';
 import { habitFromTemplate, STARTER_HABIT_LIMIT, templatesToAdd, TEMPLATES } from '../core';
 import { useGame } from '../storage/GameStore';
 
-/** First launch: pick 1–3 Templates; each picked one becomes a Habit. */
+/** First launch: pick 1–3 Templates; each picked one becomes a Habit. Picking one stamps its slot. */
 export default function OnboardingScreen() {
+  const c = useColors();
+  const styles = useStyles();
+  const { top } = useSafeAreaInsets();
   const { state, save } = useGame();
   // Picked Template ids.
   const [picks, setPicks] = useState<Set<string>>(new Set());
@@ -30,32 +37,55 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
-      <Text style={styles.title}>Pick 1–{STARTER_HABIT_LIMIT} Habits to start with</Text>
+    <Screen
+      contentContainerStyle={{ paddingTop: 24 + top }}
+      footer={<Button title={`Start with ${picks.size}`} disabled={picks.size === 0} onPress={start} />}
+    >
+      <Text style={styles.title} accessibilityRole="header">
+        Pick 1–{STARTER_HABIT_LIMIT} Habits to start with
+      </Text>
       {templatesToAdd(state.habits).map((template) => {
-        const picked = picks.has(template.id);
+        // The stamp carries the pick's number, so it reads as a stamp and counts toward the limit.
+        const order = [...picks].indexOf(template.id) + 1;
+        const picked = order > 0;
         return (
           <Pressable
             key={template.id}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: picked }}
             onPress={() => toggle(template.id)}
+            android_ripple={{ color: c.ripple }}
             style={[styles.card, picked && styles.picked]}
           >
-            <Text style={styles.name}>{template.name}</Text>
-            <TemplateDetails template={template} stats={state.stats} />
+            <View style={styles.text}>
+              <Text style={styles.name}>{template.name}</Text>
+              <TemplateDetails template={template} stats={state.stats} />
+            </View>
+            <Stamp kind={picked ? 'done' : 'open'} size={40} ink={habitInk(c, template.stats)} label={picked ? String(order) : undefined} />
           </Pressable>
         );
       })}
-      <Button title={`Start with ${picks.size}`} disabled={picks.size === 0} onPress={start} />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { paddingTop: 48, gap: 12 },
-  title: { fontSize: 22, fontWeight: '700' },
-  card: { padding: 16, gap: 4, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: '#f1f3f5' },
-  picked: { borderColor: '#228be6', backgroundColor: '#e7f5ff' },
-  name: { fontSize: 18, fontWeight: '600' },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    title: { ...type.headline, marginBottom: 4, color: c.onSurface },
+    // The border is always there, so picking a card doesn't shift it.
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 16,
+      borderRadius: 16,
+      borderWidth: 2,
+      borderColor: c.surface,
+      backgroundColor: c.surface,
+      overflow: 'hidden',
+    },
+    picked: { borderColor: c.primary, backgroundColor: c.primaryContainer },
+    text: { flex: 1, gap: 4 },
+    name: { ...type.title, color: c.onSurface },
+  }),
+);

@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '../../components/Button';
 import { GoalCard } from '../../components/GoalCard';
 import { Screen } from '../../components/Screen';
+import { themed, type } from '../../components/theme';
 import { useLogActivity } from '../../components/useLogActivity';
 import { goalProgress, goalStatus, hours } from '../../core';
 import { useGame } from '../../storage/GameStore';
@@ -10,6 +12,7 @@ import { useTimer } from '../../storage/timer';
 
 /** Open Goals with their progress and timers, then the Finished list. */
 export default function GoalsScreen() {
+  const styles = useStyles();
   const { state } = useGame();
   const [timer, setTimer] = useTimer();
   const onLog = useLogActivity();
@@ -18,7 +21,10 @@ export default function GoalsScreen() {
   const now = Date.now();
 
   return (
-    <Screen contentContainerStyle={styles.screen}>
+    <Screen>
+      {open.length === 0 && (
+        <Text style={styles.empty}>You have no goals. A goal is a one-off target with a finish line, like reading a certain book.</Text>
+      )}
       {open.map((goal) => (
         <GoalCard
           key={goal.id}
@@ -35,14 +41,18 @@ export default function GoalsScreen() {
           onEdit={() => router.push(`/goal?id=${goal.id}`)}
         />
       ))}
-      <Button title="+ New Goal" onPress={() => router.push('/goal')} />
-      {finished.length > 0 && <Text style={styles.heading}>Finished</Text>}
+      <Button title="New Goal" variant="tonal" onPress={() => router.push('/goal')} />
+      {finished.length > 0 && (
+        <Text style={styles.heading} accessibilityRole="header">
+          Finished
+        </Text>
+      )}
       {finished.map((goal) => (
         <View key={goal.id} style={styles.finished}>
           <Text style={styles.name}>{goal.name}</Text>
-          <Text>
+          <Text style={styles.detail}>
             {goal.measure === 'timed' && `${hours(goal.targetMinutes!)} hours, `}
-            {`finished ${new Date(goal.finishedAt!).toLocaleDateString()}, `}
+            {`Finished ${new Date(goal.finishedAt!).toLocaleDateString()}, `}
             {`+${goal.completionBonusXp} bonus XP`}
           </Text>
         </View>
@@ -51,9 +61,12 @@ export default function GoalsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { gap: 12 },
-  heading: { marginTop: 16, fontSize: 16, fontWeight: '600' },
-  finished: { padding: 16, gap: 4, borderRadius: 12, backgroundColor: '#f8f9fa' },
-  name: { fontSize: 16, fontWeight: '600', color: '#555' },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    heading: { ...type.subtitle, marginTop: 16, color: c.onSurface },
+    empty: { ...type.body, color: c.onSurfaceVariant },
+    finished: { padding: 16, gap: 4, borderRadius: 16, backgroundColor: c.surfaceVariant },
+    name: { ...type.subtitle, color: c.onSurface },
+    detail: { ...type.small, color: c.onSurfaceVariant },
+  }),
+);
