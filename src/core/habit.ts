@@ -1,4 +1,5 @@
-import type { Habit, Measure, StatShare } from './types';
+import { openLinkedGoal } from './goal';
+import type { GameState, Goal, Habit, Measure, Millis, StatShare } from './types';
 
 const isPositive = (n: number) => Number.isFinite(n) && n > 0;
 
@@ -32,6 +33,33 @@ export function validateHabit(habit: Habit, habits: Habit[]): string[] {
 export function evenShares(statIds: string[]): StatShare[] {
   const each = Math.floor(100 / statIds.length);
   return statIds.map((statId, i) => ({ statId, percent: each + (i === 0 ? 100 - each * statIds.length : 0) }));
+}
+
+/** A Habit or standalone Goal holds at most this many Stats. */
+export const MAX_STATS = 2;
+
+/** The editor's Stat picks after tapping `statId`: off if picked, on while fewer than MAX_STATS are picked. */
+export function toggleStat(statIds: string[], statId: string): string[] {
+  if (statIds.includes(statId)) return statIds.filter((s) => s !== statId);
+  return statIds.length < MAX_STATS ? [...statIds, statId] : statIds;
+}
+
+/** The shares for the picked Stats: an unchanged selection keeps the `stored` split (e.g. a Template's 80/20); a new one splits evenly. */
+export function pickedShares(statIds: string[], stored: StatShare[] = []): StatShare[] {
+  const same = statIds.length === stored.length && stored.every((s) => statIds.includes(s.statId));
+  return same ? stored : evenShares(statIds);
+}
+
+/**
+ * Removing (archiving) a Habit: it leaves the Habits tab and stops its Misses; its XP stays. The open Goal it fed
+ * becomes standalone with the Habit's Stat shares, so the Goal's own Start works right away. Returns the changes to save.
+ */
+export function removeHabit(habit: Habit, goals: Goal[], now: Millis): Pick<GameState, 'habits' | 'goals'> {
+  const goal = openLinkedGoal(habit.id, goals);
+  return {
+    habits: [{ ...habit, archived: true, updatedAt: now }],
+    goals: goal ? [{ ...goal, habitId: null, stats: habit.stats, updatedAt: now }] : [],
+  };
 }
 
 /** Every way a Habit can be measured. */

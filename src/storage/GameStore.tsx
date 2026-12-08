@@ -3,15 +3,18 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { evaluateWeeks, type Entity, type GameState } from '../core';
-import { loadState, replaceAll, saveChanges } from './db';
+import { evaluateWeeks, unlockRewards, type Entity, type GameState, type Reward } from '../core';
+import { deleteRecord, loadState, replaceAll, saveChanges } from './db';
 
 type Changes = Partial<GameState>;
 
-/** What a save wrote, and the state it was applied to (after any week evaluation), e.g. for Level-up messages. */
+/** What a save wrote, the state it was applied to (after any week evaluation) and the state after, e.g. for Level-up messages. */
 export interface Saved {
   before: GameState;
   changes: Changes;
+  after: GameState;
+  /** Rewards this save unlocked, for the "Reward unlocked!" moment. */
+  unlocked: Reward[];
 }
 
 interface Game {
@@ -25,6 +28,8 @@ interface Game {
   save(update: Changes | ((state: GameState) => Changes)): Promise<Saved>;
   /** Import: replaces all stored data with `state` in one transaction. */
   replace(state: GameState): Promise<void>;
+  /** Deletes a Reward for good. */
+  deleteReward(id: string): Promise<void>;
 }
 
 const GameContext = createContext<Game | null>(null);
@@ -69,23 +74,40 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (update: Changes | ((state: GameState) => Changes)) =>
       enqueue(async () => {
         // Weeks that ended are charged first, so the change lands on top of the charge and can't rewrite last week.
-        const due = evaluateWeeks(latest.current!, { now: Date.now(), newId: randomUUID });
+        const now = Date.now();
+        const due = evaluateWeeks(latest.current!, { now, newId: randomUUID });
         const before = withChanges(latest.current!, due);
-        const changes = typeof update === 'function' ? update(before) : update;
+        const requested = typeof update === 'function' ? update(before) : update;
+        // Any save can raise a Level (an Activity, a finished Goal, a Reward for a Level already held): unlock Rewards.
+        const applied = withChanges(before, requested);
+        const unlocked = unlockRewards(applied.rewards, applied, now);
+        const changes = unlocked.length ? withChanges<Changes>(requested, { rewards: unlocked }) : requested;
         await saveChanges(db, withChanges<Changes>(due, changes));
         latest.current = withChanges(before, changes);
         setState(latest.current);
-        return { before, changes };
+        return { before, changes, after: latest.current, unlocked };
       }),
     [db, enqueue],
   );
 
   const replace = useCallback(
-    (next: GameState) =>
+    (imported: GameState) =>
       enqueue(async () => {
+        // Only a hand-edited backup can hold a reached Level with its Reward still Locked; unlock it like any save would.
+        const next = withChanges(imported, { rewards: unlockRewards(imported.rewards, imported, Date.now()) });
         await replaceAll(db, next);
         latest.current = next;
         setState(next);
+      }),
+    [db, enqueue],
+  );
+
+  const deleteReward = useCallback(
+    (id: string) =>
+      enqueue(async () => {
+        await deleteRecord(db, 'rewards', id);
+        latest.current = { ...latest.current!, rewards: latest.current!.rewards.filter((r) => r.id !== id) };
+        setState(latest.current);
       }),
     [db, enqueue],
   );
@@ -103,7 +125,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [state, save]);
 
   if (!state) return null;
-  return <GameContext.Provider value={{ state, save, replace }}>{children}</GameContext.Provider>;
+  return <GameContext.Provider value={{ state, save, replace, deleteReward }}>{children}</GameContext.Provider>;
 }
 
 export function useGame(): Game {

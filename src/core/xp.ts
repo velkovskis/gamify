@@ -1,5 +1,4 @@
-import { applyXp } from './stats';
-import type { Activity, Habit, Measure, Millis, Stat, StatShare, XpByStat } from './types';
+import type { Habit, Measure, Millis, StatShare, XpByStat } from './types';
 
 /** Splits whole XP by percentages; leftovers go to the largest remainders so no XP is created or lost. */
 export function splitXp(total: number, shares: StatShare[]): XpByStat {
@@ -42,29 +41,18 @@ export const TIMER_BONUS_XP = 5;
 /** XP per minute of a Timed Habit and per "Done" of an Action. Not editable; tune here. */
 export const XP_PER: Record<Measure, number> = { timed: 1, action: 15 };
 
-/** XP = amount × XP_PER[measure] (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
-export function activityXp(habit: Habit, amount: number, timed = false): XpByStat {
-  if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
-  return splitXp(Math.round(amount * XP_PER[habit.measure]) + (timed ? TIMER_BONUS_XP : 0), habit.stats);
-}
+// Goal bonuses toward the overall Level only (never Stat XP). First guesses; tune here.
+/** Every Activity toward a Goal adds this share of its whole XP (start-timer bonus included), rounded to whole XP. */
+export const GOAL_ACTIVITY_BONUS = 0.2;
+/** A finished Timed Goal awards this share of its target's XP once: 50 hours = 3000 XP → 600. */
+export const TIMED_GOAL_COMPLETION_BONUS = 0.2;
+/** A finished Action Goal awards this XP once. */
+export const ACTION_GOAL_COMPLETION_BONUS_XP = 50;
 
-/** A new Activity and the Stats its XP changed (see activityXp). */
-export function logActivity(
-  habit: Habit,
-  stats: Stat[],
-  {
-    id,
-    amount,
-    occurredAt,
-    now,
-    timed = false,
-  }: { id: string; amount: number; occurredAt: Millis; now: Millis; timed?: boolean },
-): { activity: Activity; stats: Stat[] } {
-  const xp = activityXp(habit, amount, timed);
-  return {
-    activity: { id, updatedAt: now, habitId: habit.id, amount, occurredAt, timed, xp },
-    stats: applyXp(stats, xp, now),
-  };
+/** XP = amount × XP_PER[measure] (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
+export function activityXp(owner: Pick<Habit, 'measure' | 'stats'>, amount: number, timed = false): XpByStat {
+  if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
+  return splitXp(Math.round(amount * XP_PER[owner.measure]) + (timed ? TIMER_BONUS_XP : 0), owner.stats);
 }
 
 /** All the XP in a per-Stat split. */

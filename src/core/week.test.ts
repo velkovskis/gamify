@@ -6,9 +6,10 @@ const NOW = at(10, 18); // Thursday evening
 
 const read = habitFromTemplate(TEMPLATES.find((t) => t.id === 'read')!, { id: 'h-read', now: at(1, 9) });
 const stats = starterStats(at(1, 9));
+const game = { stats, activities: [], goals: [] };
 
 function logRead(id: string, amount: number, occurredAt: Millis, habit = read): Activity {
-  return logActivity(habit, stats, { id, amount, occurredAt, now: occurredAt }).activity;
+  return logActivity(habit, game, { id, amount, occurredAt, now: occurredAt }).activity;
 }
 
 describe("this week's progress toward the Weekly target", () => {

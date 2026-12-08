@@ -1,16 +1,18 @@
 import { randomUUID } from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Button, StyleSheet, Text } from 'react-native';
 
 import { Screen } from '../../components/Screen';
 import { HabitCard } from '../../components/HabitCard';
-import { celebrateLevelUps, confirmLongActivity, confirmRemoveHabit, warnFewerHabits } from '../../components/alerts';
+import { confirmRemoveHabit, warnFewerHabits } from '../../components/alerts';
+import { useLogActivity } from '../../components/useLogActivity';
 import {
   daysDone,
   habitFromTemplate,
-  logActivity,
   needsOnboarding,
+  openLinkedGoal,
+  removeHabit,
   templatesToAdd,
   unseenWeeks,
   warnsOnNewHabit,
@@ -18,48 +20,18 @@ import {
   type Template,
 } from '../../core';
 import { useGame } from '../../storage/GameStore';
-import { loadTimer, saveTimer, type RunningTimer } from '../../storage/timer';
+import { useTimer } from '../../storage/timer';
 
-export default function TodayScreen() {
+export default function HabitsScreen() {
   const { state, save } = useGame();
-  const [stored, setStored] = useState(loadTimer);
+  const [timer, setTimer] = useTimer();
+  const onLog = useLogActivity();
   const habits = state.habits.filter((h) => !h.archived);
-  // A timer left on a since-archived Habit must not block every Start.
-  const timer = stored && habits.some((h) => h.id === stored.habitId) ? stored : null;
   const now = Date.now();
   const pendingWeeks = unseenWeeks(state.weeks).length;
   useEffect(() => {
     if (pendingWeeks) router.push('/summary');
   }, [pendingWeeks]);
-
-  function setTimer(next: RunningTimer | null) {
-    saveTimer(next);
-    setStored(next);
-  }
-
-  async function log(habit: Habit, amount: number, startedAt?: number) {
-    const id = randomUUID();
-    const saved = await save((s) => {
-      const now = Date.now();
-      const { activity, stats } = logActivity(habit, s.stats, {
-        id,
-        amount,
-        occurredAt: startedAt ?? now,
-        now,
-        timed: startedAt !== undefined,
-      });
-      return { activities: [activity], stats };
-    });
-    if (startedAt !== undefined) setTimer(null);
-    router.push({ pathname: '/xp-earned', params: { activityId: id } });
-    celebrateLevelUps(saved);
-  }
-
-  function onLog(habit: Habit, amount: number, startedAt?: number) {
-    const go = () => log(habit, amount, startedAt);
-    if (startedAt !== undefined) confirmLongActivity(amount, go);
-    else go();
-  }
 
   async function add(template: Template) {
     const warn = warnsOnNewHabit(state.habits);
@@ -68,7 +40,7 @@ export default function TodayScreen() {
   }
 
   async function remove(habit: Habit) {
-    await save({ habits: [{ ...habit, archived: true, updatedAt: Date.now() }] });
+    await save((s) => removeHabit(habit, s.goals, Date.now()));
   }
 
   if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
@@ -80,6 +52,7 @@ export default function TodayScreen() {
           key={habit.id}
           habit={habit}
           daysDone={daysDone(habit.id, state.activities, now)}
+          goalName={openLinkedGoal(habit.id, state.goals)?.name ?? null}
           startedAt={timer?.habitId === habit.id ? timer.startedAt : null}
           blocked={!!timer && timer.habitId !== habit.id}
           onStart={() => setTimer({ habitId: habit.id, startedAt: Date.now() })}

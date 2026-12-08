@@ -8,10 +8,11 @@ function xpOf(stats: { id: string; xp: number }[]) {
 
 describe('logging an Activity earns XP', () => {
   const stats = starterStats(NOW - 1000);
+  const game = { stats, activities: [], goals: [] };
   const read = habitFromTemplate(TEMPLATES.find((t) => t.id === 'read')!, { id: 'h-read', now: NOW });
 
   test('34 minutes of Read lands 34 XP on Knowledge only', () => {
-    const { activity, stats: changed } = logActivity(read, stats, {
+    const { activity, stats: changed } = logActivity(read, game, {
       id: 'a1',
       amount: 34,
       occurredAt: NOW,
@@ -25,9 +26,9 @@ describe('logging an Activity earns XP', () => {
   });
 
   test('XP adds to what the Stat already has', () => {
-    const first = logActivity(read, stats, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW });
+    const first = logActivity(read, game, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW });
     const after = stats.map((s) => first.stats.find((c) => c.id === s.id) ?? s);
-    const second = logActivity(read, after, { id: 'a2', amount: 15, occurredAt: NOW, now: NOW });
+    const second = logActivity(read, { stats: after, activities: [], goals: [] }, { id: 'a2', amount: 15, occurredAt: NOW, now: NOW });
 
     expect(xpOf(second.stats)).toEqual({ [STAT_IDS.knowledge]: 35 });
   });
@@ -44,7 +45,7 @@ describe('logging an Activity earns XP', () => {
     };
 
     test('40 minutes splits into 28 Fitness and 12 Wellbeing', () => {
-      const { activity, stats: changed } = logActivity(run, stats, {
+      const { activity, stats: changed } = logActivity(run, game, {
         id: 'a1',
         amount: 40,
         occurredAt: NOW,
@@ -56,7 +57,7 @@ describe('logging an Activity earns XP', () => {
     });
 
     test('an uneven split never creates or loses XP (5 minutes → 4 + 1)', () => {
-      const { activity } = logActivity(run, stats, { id: 'a1', amount: 5, occurredAt: NOW, now: NOW });
+      const { activity } = logActivity(run, game, { id: 'a1', amount: 5, occurredAt: NOW, now: NOW });
 
       expect(activity.xp).toEqual({ [STAT_IDS.fitness]: 4, [STAT_IDS.wellbeing]: 1 });
     });

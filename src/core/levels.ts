@@ -1,4 +1,4 @@
-import type { Stat } from './types';
+import type { GameState } from './types';
 
 /** The one Level curve, shared by Stat and overall Levels: Level 1→2 costs 100 XP, each next Level 50 more. */
 function xpToLevelUp(level: number): number {
@@ -20,9 +20,17 @@ export function levelOf(xp: number): LevelProgress {
   return { level, xpIntoLevel: left, xpForLevel: xpToLevelUp(level) };
 }
 
-/** Overall XP = the sum of all Stat XP. */
-export function overallXp(stats: Stat[]): number {
-  return stats.reduce((sum, s) => sum + s.xp, 0);
+/** What the Levels are computed from. */
+export type XpSources = Pick<GameState, 'stats' | 'activities' | 'goals'>;
+
+/** Goal bonus XP: every Activity's Goal bonus plus every Goal's completion bonus (removed Goals included). Misses never touch it. */
+export function goalBonusXp({ activities, goals }: Pick<GameState, 'activities' | 'goals'>): number {
+  return activities.reduce((sum, a) => sum + a.goalBonusXp, 0) + goals.reduce((sum, g) => sum + g.completionBonusXp, 0);
+}
+
+/** Overall XP = all Stat XP + all Goal bonus XP. */
+export function overallXp(sources: XpSources): number {
+  return sources.stats.reduce((sum, s) => sum + s.xp, 0) + goalBonusXp(sources);
 }
 
 /** A Level that went up or down. `statId` null means the overall Level. */
@@ -32,11 +40,10 @@ export interface LevelChange {
   to: number;
 }
 
-/** Level changes from `before` to `before` with `changed` Stats (e.g. applyXp's result) merged in; overall last. */
-export function levelChanges(before: Stat[], changed: Stat[]): LevelChange[] {
-  const after = before.map((s) => changed.find((c) => c.id === s.id) ?? s);
+/** Level changes from `before` to `after`: each Stat that changed Level (in `after` order), then the overall Level. */
+export function levelChanges(before: XpSources, after: XpSources): LevelChange[] {
   const pairs: [string | null, number, number][] = [
-    ...changed.map((c): [string, number, number] => [c.id, before.find((s) => s.id === c.id)?.xp ?? 0, c.xp]),
+    ...after.stats.map((s): [string, number, number] => [s.id, before.stats.find((b) => b.id === s.id)?.xp ?? 0, s.xp]),
     [null, overallXp(before), overallXp(after)],
   ];
   return pairs

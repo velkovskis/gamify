@@ -1,4 +1,4 @@
-import { levelChanges } from './levels';
+import { levelChanges, type XpSources } from './levels';
 import { applyXp, negateXp } from './stats';
 import type { Activity, EvaluatedWeek, GameState, Habit, HabitWeek, Millis, Stat, XpByStat } from './types';
 import { dateKey, daysDone, weekStart } from './week';
@@ -12,6 +12,15 @@ function statsAt(stats: Stat[], activities: Activity[], t: Millis): Stat[] {
     for (const [id, xp] of Object.entries(a.xp)) later[id] = (later[id] ?? 0) + xp;
   }
   return stats.map((s) => ({ ...s, xp: Math.max(0, s.xp - (later[s.id] ?? 0)) }));
+}
+
+/** Everything the Levels were at `t`: `statsAt`, plus the Goal bonuses earned before `t`. */
+function xpAt(state: GameState, stats: Stat[], t: Millis): XpSources {
+  return {
+    stats: statsAt(stats, state.activities, t),
+    activities: state.activities.filter((a) => a.occurredAt < t),
+    goals: state.goals.filter((g) => g.finishedAt !== null && g.finishedAt < t),
+  };
 }
 
 function nextWeek(week: Millis): Millis {
@@ -68,7 +77,7 @@ export function evaluateWeeks(
       habits,
       xpLost: Object.fromEntries(lost.map((s) => [s.id, before.get(s.id)! - s.xp])),
       // Monday 00:00 vs Sunday 24:00 after the charge: Levels gained from the week's Activities and lost to Misses.
-      levelChanges: levelChanges(statsAt(stats, state.activities, week), statsAt(after, state.activities, end)),
+      levelChanges: levelChanges(xpAt(state, stats, week), xpAt(state, after, end)),
     });
     stats = after;
     for (const s of lost) changed.set(s.id, s);

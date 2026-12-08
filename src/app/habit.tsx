@@ -6,9 +6,11 @@ import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-nati
 import { Screen } from '../components/Screen';
 import { confirmRemoveHabit, warnFewerHabits } from '../components/alerts';
 import {
-  evenShares,
   MEASURES,
   measureName,
+  pickedShares,
+  removeHabit,
+  toggleStat,
   validateHabit,
   warnsOnNewHabit,
   type Habit,
@@ -16,39 +18,26 @@ import {
 } from '../core';
 import { useGame } from '../storage/GameStore';
 
-/** A Habit holds at most this many Stats; picking them splits its XP evenly. */
-const MAX_STATS = 2;
-
 /** Habit editor: `/habit` creates from scratch, `/habit?id=<id>` edits. Editing never touches the Habit's Template. */
 export default function HabitEditor() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { state, save } = useGame();
   const existing = state.habits.find((h) => h.id === id);
-  const existingStatIds = existing?.stats.map((s) => s.statId) ?? [];
   // Inputs stay strings while typing; validateHabit judges the parsed numbers on save.
   const [form, setForm] = useState(() => ({
     name: existing?.name ?? '',
     measure: existing?.measure ?? ('timed' as Measure),
     weeklyTarget: existing?.weeklyTarget ?? 3,
     reminderTime: existing?.reminderTime ?? '',
-    statIds: existingStatIds,
+    statIds: existing?.stats.map((s) => s.statId) ?? [],
   }));
   const [errors, setErrors] = useState<string[]>([]);
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
   const timed = form.measure === 'timed';
 
-  function toggleStat(statId: string) {
-    const { statIds } = form;
-    if (statIds.includes(statId)) set({ statIds: statIds.filter((s) => s !== statId) });
-    else if (statIds.length < MAX_STATS) set({ statIds: [...statIds, statId] });
-  }
-
   async function submit() {
     if (!form.statIds.length) return setErrors(['Pick 1 or 2 Stats']);
     const now = Date.now();
-    // An unchanged Stat selection keeps the stored split (e.g. a Template's 80/20); a new one splits evenly.
-    const sameStats =
-      form.statIds.length === existingStatIds.length && form.statIds.every((s) => existingStatIds.includes(s));
     const habit: Habit = {
       ...(existing ?? { id: randomUUID(), createdAt: now, archived: false, templateId: null }),
       name: form.name.trim(),
@@ -56,7 +45,7 @@ export default function HabitEditor() {
       // Not editable: an Action is one "Done"; a custom Timed Habit's full session is 30 minutes.
       sessionAmount: existing?.sessionAmount ?? (timed ? 30 : 1),
       weeklyTarget: form.weeklyTarget,
-      stats: sameStats && existing ? existing.stats : evenShares(form.statIds),
+      stats: pickedShares(form.statIds, existing?.stats),
       reminderTime: form.reminderTime.trim() || null,
       updatedAt: now,
     };
@@ -72,7 +61,7 @@ export default function HabitEditor() {
 
   function remove(habit: Habit) {
     confirmRemoveHabit(habit.name, async () => {
-      await save({ habits: [{ ...habit, archived: true, updatedAt: Date.now() }] });
+      await save((s) => removeHabit(habit, s.goals, Date.now()));
       router.back();
     });
   }
@@ -125,7 +114,7 @@ export default function HabitEditor() {
           return (
             <Pressable
               key={stat.id}
-              onPress={() => toggleStat(stat.id)}
+              onPress={() => set({ statIds: toggleStat(form.statIds, stat.id) })}
               style={[styles.chip, on && styles.chipOn]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
