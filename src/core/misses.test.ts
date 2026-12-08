@@ -47,6 +47,10 @@ function done(habit: Habit, occurredAt: Millis, id = `a-${occurredAt}`): Activit
   return logActivity(habit, withXp({}), { id, amount: 30, occurredAt, now: occurredAt }).activity;
 }
 
+// 1 minute: 1 XP, all to Fitness (70/30 largest remainder).
+const minimum = (habit: Habit, occurredAt: Millis) =>
+  logActivity(habit, withXp({}), { id: `m-${occurredAt}`, amount: 1, occurredAt, now: occurredAt }).activity;
+
 // Read and Run were created the Sunday before Week 1, and that creation week is already evaluated.
 function game(state: Partial<GameState>): GameState {
   const evaluated = { id: 'week-0', updatedAt: WEEK_1, week: '2026-11-23', habits: [], xpLost: {}, levelChanges: [] };
@@ -56,8 +60,9 @@ function game(state: Partial<GameState>): GameState {
 const xpOf = (stats: Stat[]) => Object.fromEntries(stats.map((s) => [s.id, s.xp]));
 
 describe('when a week ends, Misses pull down Stats', () => {
-  test('3×/week Run, one Activity → 2 Misses, 1 forgiven, 1 charges ⅓ of a session split 70/30, Fitness drops from Level 6 to 5', () => {
-    const state = game({ stats: withXp({ fitness: 1003 }), habits: [run], activities: [done(run, at(2, 7))] });
+  test('3×/week Run, one Activity → 2 Misses, 1 forgiven, 1 charges ⅓ of a session split 70/30, Fitness ends the week from Level 6 to 5', () => {
+    // Fitness 1003 on Monday (Level 6), +1 from a Minimum Run → 1004, −7 for the Miss → 997 (Level 5).
+    const state = game({ stats: withXp({ fitness: 1004 }), habits: [run], activities: [minimum(run, at(2, 7))] });
     expect(levelOf(1003).level).toBe(6);
 
     const { weeks, stats } = evaluateWeeks(state, { now: at(7, 9), newId });
@@ -83,7 +88,7 @@ describe('when a week ends, Misses pull down Stats', () => {
         { statId: null, from: 6, to: 5 },
       ],
     });
-    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 996 });
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 997 });
   });
 
   test('a single Miss is forgiven and costs nothing', () => {
@@ -195,25 +200,23 @@ describe('Habits that cause no Misses', () => {
 
 describe('catching up and evaluating each week exactly once', () => {
   test('three weeks away are evaluated in order, each from where the last left Stats', () => {
-    // Fitness 260 (Level 3). Each empty week: 3 Misses, 2 charged, 14 Fitness lost.
-    const state = game({ stats: withXp({ fitness: 260 }), habits: [run], activities: [done(run, at(8, 7))] });
+    // Fitness 260 (Level 3) on the first Monday; the Week 2 Run earns 21. Empty weeks: 2 charged, 14 Fitness lost.
+    const state = game({ stats: withXp({ fitness: 281 }), habits: [run], activities: [done(run, at(8, 7))] });
 
     const { weeks, stats } = evaluateWeeks(state, { now: at(21, 9), newId });
 
     expect(weeks.map((w) => w.week)).toEqual(['2026-11-30', '2026-12-07', '2026-12-14']);
     expect(weeks.map((w) => w.habits[0].charged)).toEqual([2, 1, 2]);
     expect(weeks.map((w) => w.xpLost[STAT_IDS.fitness])).toEqual([14, 7, 14]);
-    // 260 → 246 (Level 2) → 239 → 225.
-    expect(weeks.map((w) => w.levelChanges)).toEqual([
-      [
-        { statId: STAT_IDS.fitness, from: 3, to: 2 },
-        { statId: null, from: 3, to: 2 },
-      ],
-      [],
-      [],
-    ]);
+    // Monday → Sunday: 260 → 246 (Level 2), 246 → 260 with the Run (Level 3), 260 → 246.
+    const drop = [
+      { statId: STAT_IDS.fitness, from: 3, to: 2 },
+      { statId: null, from: 3, to: 2 },
+    ];
+    const gain = drop.map((c) => ({ ...c, from: 2, to: 3 }));
+    expect(weeks.map((w) => w.levelChanges)).toEqual([drop, gain, drop]);
     expect(new Set(weeks.map((w) => w.id)).size).toBe(3);
-    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 225 });
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 246 });
   });
 
   test('evaluating again after saving the result charges nothing more', () => {
@@ -260,7 +263,7 @@ describe('catching up and evaluating each week exactly once', () => {
 
 describe('Monday summary shows each evaluated week once', () => {
   test('two weeks ended while away: both are pending together, oldest first, with all four kinds of data; once marked seen, none are pending', () => {
-    const state = game({ stats: withXp({ fitness: 1003 }), habits: [run], activities: [done(run, at(2, 7))] });
+    const state = game({ stats: withXp({ fitness: 1004 }), habits: [run], activities: [minimum(run, at(2, 7))] });
     const { weeks } = evaluateWeeks(state, { now: at(15, 9), newId });
     const saved = [...state.weeks.map((w) => ({ ...w, seenAt: WEEK_1 })), ...weeks];
 
@@ -287,5 +290,19 @@ describe('weeks are identified by their local date, so a time-zone change never 
     const recordedElsewhere = { id: 'w', updatedAt: 0, week: '2026-11-30', habits: [], xpLost: {}, levelChanges: [] };
 
     expect(evaluateWeeks({ ...state, weeks: [...state.weeks, recordedElsewhere] }, { now: at(7, 9), newId }).weeks).toEqual([]);
+  });
+});
+
+describe('the Monday summary shows Levels gained and lost over the week', () => {
+  test('Runs during the week lift Fitness from Level 1 to 2; the Miss charge after does not undo it', () => {
+    // Fitness 90 on Monday; one Run (+21 Fitness, +9 Wellbeing) → 111; 1 charged Miss −7 → 104, still Level 2.
+    const state = game({ stats: withXp({ fitness: 111, wellbeing: 9 }), habits: [run], activities: [done(run, at(2, 7))] });
+
+    const { weeks } = evaluateWeeks(state, { now: at(7, 9), newId });
+
+    expect(weeks[0].levelChanges).toEqual([
+      { statId: STAT_IDS.fitness, from: 1, to: 2 },
+      { statId: null, from: 1, to: 2 },
+    ]);
   });
 });

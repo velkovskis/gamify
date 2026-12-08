@@ -1,8 +1,18 @@
 import { levelChanges } from './levels';
 import { applyXp } from './stats';
-import type { EvaluatedWeek, GameState, HabitWeek, Millis, Stat, XpByStat } from './types';
+import type { Activity, EvaluatedWeek, GameState, HabitWeek, Millis, Stat, XpByStat } from './types';
 import { dateKey, daysDone, weekStart } from './week';
 import { splitXp } from './xp';
+
+/** Stat XP as it was at `t`: today's Stats minus what Activities from `t` on earned (Miss charges after `t` aren't applied yet). */
+function statsAt(stats: Stat[], activities: Activity[], t: Millis): Stat[] {
+  const later: XpByStat = {};
+  for (const a of activities) {
+    if (a.occurredAt < t) continue;
+    for (const [id, xp] of Object.entries(a.xp)) later[id] = (later[id] ?? 0) + xp;
+  }
+  return stats.map((s) => ({ ...s, xp: Math.max(0, s.xp - (later[s.id] ?? 0)) }));
+}
 
 function nextWeek(week: Millis): Millis {
   const d = new Date(week);
@@ -42,17 +52,19 @@ export function evaluateWeeks(
     }
 
     const before = new Map(stats.map((s) => [s.id, s.xp]));
-    const hit = applyXp(stats, charge, now).filter((s) => s.xp < before.get(s.id)!);
+    const lost = applyXp(stats, charge, now).filter((s) => s.xp < before.get(s.id)!);
+    const after = stats.map((s) => lost.find((c) => c.id === s.id) ?? s);
     weeks.push({
       id: newId(),
       updatedAt: now,
       week: dateKey(week),
       habits,
-      xpLost: Object.fromEntries(hit.map((s) => [s.id, before.get(s.id)! - s.xp])),
-      levelChanges: levelChanges(stats, hit),
+      xpLost: Object.fromEntries(lost.map((s) => [s.id, before.get(s.id)! - s.xp])),
+      // Monday 00:00 vs Sunday 24:00 after the charge: Levels gained from the week's Activities and lost to Misses.
+      levelChanges: levelChanges(statsAt(stats, state.activities, week), statsAt(after, state.activities, end)),
     });
-    stats = stats.map((s) => hit.find((c) => c.id === s.id) ?? s);
-    for (const s of hit) changed.set(s.id, s);
+    stats = after;
+    for (const s of lost) changed.set(s.id, s);
   }
   return { weeks, stats: [...changed.values()] };
 }
