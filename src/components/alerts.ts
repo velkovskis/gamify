@@ -3,26 +3,39 @@ import { Alert } from 'react-native';
 import { levelChanges, LONG_SESSION_MINUTES, needsLongSessionConfirmation, statName } from '../core';
 import type { Saved } from '../storage/GameStore';
 
-/**
- * The moments after a save that earned XP, in order: Level-up, then Goal complete. Plain Alerts popping over the
- * XP-earned screen, each shown after the previous one is closed so the order holds.
- */
-export function celebrate({ before, after }: Saved) {
-  const moments: [title: string, message: string][] = [];
+/** One Alert after another, each opening when the previous one is closed, so the order holds. */
+function showInOrder([first, ...rest]: [title: string, message: string][]) {
+  if (first) Alert.alert(first[0], first[1], [{ text: 'OK', onPress: () => showInOrder(rest) }]);
+}
+
+/** The moments right after a save, in order: Level-up, Goal complete, then Reward unlocked. Plain Alerts, popping over the XP-earned screen. */
+export function celebrate({ before, after, unlocked }: Saved) {
+  const moments: [string, string][] = [];
   const ups = levelChanges(before, after).filter((c) => c.to > c.from);
-  if (ups.length) {
-    moments.push(['Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n')]);
-  }
+  if (ups.length) moments.push(['Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n')]);
   for (const goal of after.goals) {
     if (goal.finishedAt !== null && !before.goals.some((g) => g.id === goal.id && g.finishedAt !== null)) {
       moments.push(['Goal complete!', `${goal.name}\n+${goal.completionBonusXp} bonus XP`]);
     }
   }
-  showInTurn(moments);
+  if (unlocked.length) moments.push(['Reward unlocked!', unlocked.map((r) => r.name).join('\n')]);
+  showInOrder(moments);
 }
 
-function showInTurn([first, ...rest]: [string, string][]) {
-  if (first) Alert.alert(first[0], first[1], [{ text: 'OK', onPress: () => showInTurn(rest) }]);
+/** Done on an Unlocked Reward: "Took your reward?", then `take` marks it Taken (final). */
+export function confirmTakeReward(rewardName: string, take: () => void) {
+  Alert.alert('Took your reward?', `${rewardName} moves to Taken. This can't be undone.`, [
+    { text: 'Not yet', style: 'cancel' },
+    { text: 'Yes', onPress: take },
+  ]);
+}
+
+/** Deleting a Reward (in any state) is permanent, so it asks first. */
+export function confirmDeleteReward(rewardName: string, remove: () => void) {
+  Alert.alert(`Delete ${rewardName}?`, 'The Reward is gone for good.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: remove },
+  ]);
 }
 
 /** Runs `save` for a minutes amount, after an "Are you sure?" when it's long enough to be a forgotten timer. */

@@ -106,3 +106,8 @@ export async function replaceAll(db: SQLiteDatabase, state: GameState): Promise<
     }
   });
 }
+
+/** Deletes one record for good. */
+export async function deleteRecord(db: SQLiteDatabase, table: Table, id: string): Promise<void> {
+  await db.runAsync(`DELETE FROM ${table} WHERE id = ?`, id);
+}
