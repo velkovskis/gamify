@@ -1,15 +1,18 @@
 import { File, Paths } from 'expo-file-system';
 import { Stack } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
+import { useState } from 'react';
 import { Alert, Button, StyleSheet, Text } from 'react-native';
 
 import { Screen } from '../components/Screen';
-import { exportBackup, importBackup, type GameState } from '../core';
+import { exportBackup, importBackup, lastExportLabel, type GameState } from '../core';
 import { useGame } from '../storage/GameStore';
+import { loadLastExport, saveLastExport } from '../storage/lastExport';
 
 /** Export all data to one file through the share dialog; Import a file after confirmation (replaces everything). */
 export default function SettingsScreen() {
   const { state, replace } = useGame();
+  const [lastExportAt, setLastExportAt] = useState(loadLastExport);
 
   async function exportData() {
     try {
@@ -17,6 +20,9 @@ export default function SettingsScreen() {
       const file = new File(Paths.cache, `gamify-backup-${new Date(now).toISOString().slice(0, 10)}.json`);
       await file.write(exportBackup(state, { now }));
       await shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your gamify backup' });
+      // shortcut: expo-sharing resolves the same way when the share dialog is cancelled, so a cancel still counts as an export.
+      saveLastExport(now);
+      setLastExportAt(now);
     } catch (e) {
       Alert.alert('Export failed', String(e));
     }
@@ -57,6 +63,7 @@ export default function SettingsScreen() {
       <Text style={styles.label}>Backup</Text>
       <Text>Your data lives only on this phone. Export it to Drive or email to keep it safe.</Text>
       <Button title="Export data" onPress={exportData} />
+      <Text>{lastExportLabel(lastExportAt, Date.now())}</Text>
       <Button title="Import backup" onPress={importData} />
     </Screen>
   );
