@@ -72,8 +72,8 @@ export interface HabitWeek {
 
 /** A completed Monday–Sunday week that has been evaluated for Misses; recorded so it is never charged twice. */
 export interface EvaluatedWeek extends Entity {
-  /** Monday 00:00 local time. */
-  weekStart: Millis;
+  /** The week's Monday as a local `dateKey` ("YYYY-MM-DD"), so a time-zone change doesn't make it a new week. */
+  week: string;
   /** Every Habit that existed that week and isn't archived. */
   habits: HabitWeek[];
   /** XP the Stats really lost (after the 0 floor), only Stats that lost some. */

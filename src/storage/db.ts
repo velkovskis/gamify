@@ -1,10 +1,15 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { starterStats, type Entity, type GameState } from '../core';
+import { starterStats, upgradeWeekRecord, type Entity, type GameState } from '../core';
 
 export const DB_NAME = 'gamify.db';
 
 type Table = keyof GameState;
+
+/** Every GameState key is a table of whole records as JSON, keyed by UUID with a last-changed timestamp. */
+function createTable(db: SQLiteDatabase, table: Table): Promise<void> {
+  return db.execAsync(`CREATE TABLE ${table} (id TEXT PRIMARY KEY NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL)`);
+}
 
 /** SQLiteProvider onInit: creates tables and seeds starter Stats on first launch. Append new versions, never edit old ones. */
 export async function migrate(db: SQLiteDatabase): Promise<void> {
@@ -12,22 +17,22 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   if (version < 1) {
     await db.execAsync('PRAGMA journal_mode = WAL');
     await db.withTransactionAsync(async () => {
-      // Every GameState key is a table of whole records as JSON, keyed by UUID with a last-changed timestamp.
-      for (const table of ['stats', 'habits', 'activities']) {
-        await db.execAsync(
-          `CREATE TABLE ${table} (id TEXT PRIMARY KEY NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL)`,
-        );
-      }
+      for (const table of ['stats', 'habits', 'activities'] as const) await createTable(db, table);
       await upsert(db, 'stats', starterStats(Date.now()));
       await db.execAsync('PRAGMA user_version = 1');
     });
   }
   if (version < 2) {
     await db.withTransactionAsync(async () => {
-      await db.execAsync(
-        'CREATE TABLE weeks (id TEXT PRIMARY KEY NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL)',
-      );
+      await createTable(db, 'weeks');
       await db.execAsync('PRAGMA user_version = 2');
+    });
+  }
+  if (version < 3) {
+    // Weeks are now keyed by local date (`week`), not by the epoch ms of Monday 00:00.
+    await db.withTransactionAsync(async () => {
+      await upsert(db, 'weeks', (await loadAll<Parameters<typeof upgradeWeekRecord>[0]>(db, 'weeks')).map(upgradeWeekRecord));
+      await db.execAsync('PRAGMA user_version = 3');
     });
   }
 }

@@ -20,3 +20,17 @@ export function daysDone(habitId: string, activities: Activity[], weekOf: Millis
   }
   return days.size;
 }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "YYYY-MM-DD" of the local day containing `t`: a day's identity that survives time-zone changes. */
+export function dateKey(t: Millis): string {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Local midnight of a `dateKey` day, in the phone's current time zone. */
+export function fromDateKey(key: string): Millis {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}

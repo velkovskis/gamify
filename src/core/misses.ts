@@ -1,7 +1,7 @@
 import { levelChanges } from './levels';
 import { applyXp } from './stats';
 import type { EvaluatedWeek, GameState, HabitWeek, Millis, Stat, XpByStat } from './types';
-import { daysDone, weekStart } from './week';
+import { dateKey, daysDone, weekStart } from './week';
 import { splitXp } from './xp';
 
 function nextWeek(week: Millis): Millis {
@@ -18,7 +18,7 @@ export function evaluateWeeks(
   state: GameState,
   { now, newId }: { now: Millis; newId: () => string },
 ): { weeks: EvaluatedWeek[]; stats: Stat[] } {
-  const evaluated = new Set(state.weeks.map((w) => w.weekStart));
+  const evaluated = new Set(state.weeks.map((w) => w.week));
   const weeks: EvaluatedWeek[] = [];
   const changed = new Map<string, Stat>();
   let stats = state.stats;
@@ -26,7 +26,7 @@ export function evaluateWeeks(
 
   const thisWeek = weekStart(now);
   for (let week = weekStart(Math.min(...state.habits.map((h) => h.createdAt))); week < thisWeek; week = nextWeek(week)) {
-    if (evaluated.has(week)) continue;
+    if (evaluated.has(dateKey(week))) continue;
     const end = nextWeek(week);
     const habits: HabitWeek[] = [];
     const charge: XpByStat = {};
@@ -46,7 +46,7 @@ export function evaluateWeeks(
     weeks.push({
       id: newId(),
       updatedAt: now,
-      weekStart: week,
+      week: dateKey(week),
       habits,
       xpLost: Object.fromEntries(hit.map((s) => [s.id, before.get(s.id)! - s.xp])),
       levelChanges: levelChanges(stats, hit),
@@ -59,10 +59,17 @@ export function evaluateWeeks(
 
 /** Weeks the Monday summary hasn't shown yet, oldest first. */
 export function unseenWeeks(weeks: EvaluatedWeek[]): EvaluatedWeek[] {
-  return weeks.filter((w) => !w.seenAt).sort((a, b) => a.weekStart - b.weekStart);
+  return weeks.filter((w) => !w.seenAt).sort((a, b) => a.week.localeCompare(b.week));
 }
 
 /** Marks weeks as shown in the Monday summary; save the result so they don't show again. */
 export function markSeen(weeks: EvaluatedWeek[], now: Millis): EvaluatedWeek[] {
   return weeks.map((w) => ({ ...w, seenAt: now, updatedAt: now }));
+}
+
+/** Week records saved before weeks were keyed by local date carried `weekStart` (epoch ms); converts them in the current zone. */
+export function upgradeWeekRecord(record: EvaluatedWeek | (Omit<EvaluatedWeek, 'week'> & { weekStart: Millis })): EvaluatedWeek {
+  if (!('weekStart' in record)) return record;
+  const { weekStart: start, ...rest } = record;
+  return { ...rest, week: dateKey(start) };
 }

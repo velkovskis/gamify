@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { markSeen, unseenWeeks } from '../core';
+import { fromDateKey, markSeen, unseenWeeks } from '../core';
 import { useGame } from '../storage/GameStore';
 
 /** Monday summary: every evaluated week not shown yet, in one view. Shown once: the weeks are marked seen on open. */
@@ -21,7 +21,7 @@ export default function SummaryScreen() {
       <Stack.Screen options={{ headerShown: true, title: weeks.length > 1 ? `${weeks.length} weeks` : 'Last week' }} />
       {weeks.map((week) => (
         <View key={week.id} style={styles.week}>
-          <Text style={styles.heading}>Week of {new Date(week.weekStart).toLocaleDateString()}</Text>
+          <Text style={styles.heading}>Week of {new Date(fromDateKey(week.week)).toLocaleDateString()}</Text>
           {week.habits.map((h) => (
             <Text key={h.habitId}>
               {state.habits.find((x) => x.id === h.habitId)?.name ?? 'Unknown Habit'}: {h.daysDone}/{h.weeklyTarget} days

@@ -18,8 +18,6 @@ import {
 // Week 1: Mon 30 Nov – Sun 6 Dec 2026. Week 2: Mon 7 – Sun 13 Dec. Week 3: Mon 14 – Sun 20 Dec. Local time.
 const at = (day: number, hour: number, minute = 0): Millis => new Date(2026, 11, day, hour, minute).getTime();
 const WEEK_1 = new Date(2026, 10, 30).getTime();
-const WEEK_2 = at(7, 0);
-const WEEK_3 = at(14, 0);
 
 let ids = 0;
 const newId = () => `week-${++ids}`;
@@ -50,9 +48,8 @@ function done(habit: Habit, occurredAt: Millis, id = `a-${occurredAt}`): Activit
 }
 
 // Read and Run were created the Sunday before Week 1, and that creation week is already evaluated.
-const CREATION_WEEK = new Date(2026, 10, 23).getTime();
 function game(state: Partial<GameState>): GameState {
-  const evaluated = { id: 'week-0', updatedAt: WEEK_1, weekStart: CREATION_WEEK, habits: [], xpLost: {}, levelChanges: [] };
+  const evaluated = { id: 'week-0', updatedAt: WEEK_1, week: '2026-11-23', habits: [], xpLost: {}, levelChanges: [] };
   return { stats: withXp({}), habits: [], activities: [], weeks: [evaluated], ...state };
 }
 
@@ -67,7 +64,7 @@ describe('when a week ends, Misses pull down Stats', () => {
 
     expect(weeks).toHaveLength(1);
     expect(weeks[0]).toMatchObject({
-      weekStart: WEEK_1,
+      week: '2026-11-30',
       updatedAt: at(7, 9),
       habits: [
         {
@@ -203,7 +200,7 @@ describe('catching up and evaluating each week exactly once', () => {
 
     const { weeks, stats } = evaluateWeeks(state, { now: at(21, 9), newId });
 
-    expect(weeks.map((w) => w.weekStart)).toEqual([WEEK_1, WEEK_2, WEEK_3]);
+    expect(weeks.map((w) => w.week)).toEqual(['2026-11-30', '2026-12-07', '2026-12-14']);
     expect(weeks.map((w) => w.habits[0].charged)).toEqual([2, 1, 2]);
     expect(weeks.map((w) => w.xpLost[STAT_IDS.fitness])).toEqual([14, 7, 14]);
     // 260 → 246 (Level 2) → 239 → 225.
@@ -238,14 +235,14 @@ describe('catching up and evaluating each week exactly once', () => {
 
     const { weeks } = evaluateWeeks({ ...state, weeks: [...state.weeks, ...first.weeks] }, { now: at(14, 9), newId });
 
-    expect(weeks.map((w) => w.weekStart)).toEqual([WEEK_2]);
+    expect(weeks.map((w) => w.week)).toEqual(['2026-12-07']);
   });
 
   test('the week is not over on Sunday 23:59 and is evaluated from Monday 00:00', () => {
     const state = game({ stats: withXp({ fitness: 500 }), habits: [run] });
 
     expect(evaluateWeeks(state, { now: at(6, 23, 59), newId }).weeks).toEqual([]);
-    expect(evaluateWeeks(state, { now: at(7, 0), newId }).weeks.map((w) => w.weekStart)).toEqual([WEEK_1]);
+    expect(evaluateWeeks(state, { now: at(7, 0), newId }).weeks.map((w) => w.week)).toEqual(['2026-11-30']);
   });
 
   test('a Run on Sunday 23:59 counts for the week ending, one on Monday 00:00 for the next', () => {
@@ -268,7 +265,7 @@ describe('Monday summary shows each evaluated week once', () => {
     const saved = [...state.weeks.map((w) => ({ ...w, seenAt: WEEK_1 })), ...weeks];
 
     const pending = unseenWeeks(saved);
-    expect(pending.map((w) => w.weekStart)).toEqual([WEEK_1, WEEK_2]);
+    expect(pending.map((w) => w.week)).toEqual(['2026-11-30', '2026-12-07']);
     expect(pending[0]).toMatchObject({
       habits: [{ habitId: 'h-run', weeklyTarget: 3, daysDone: 1, forgiven: 1, charged: 1 }],
       xpLost: { [STAT_IDS.fitness]: 7 },
@@ -279,5 +276,16 @@ describe('Monday summary shows each evaluated week once', () => {
     expect(seen.map((w) => w.seenAt)).toEqual([at(15, 9), at(15, 9)]);
     const after = saved.map((w) => seen.find((s) => s.id === w.id) ?? w);
     expect(unseenWeeks(after)).toEqual([]);
+  });
+});
+
+describe('weeks are identified by their local date, so a time-zone change never charges a week again', () => {
+  test('a week recorded on a phone one hour off (other time zone) is not evaluated again', () => {
+    const state = game({ stats: withXp({ fitness: 500 }), habits: [run] });
+    expect(evaluateWeeks(state, { now: at(7, 9), newId }).weeks[0].week).toBe('2026-11-30');
+    // Recorded on a phone in another zone: its Monday 00:00 was a different instant, but the same local date.
+    const recordedElsewhere = { id: 'w', updatedAt: 0, week: '2026-11-30', habits: [], xpLost: {}, levelChanges: [] };
+
+    expect(evaluateWeeks({ ...state, weeks: [...state.weeks, recordedElsewhere] }, { now: at(7, 9), newId }).weeks).toEqual([]);
   });
 });
