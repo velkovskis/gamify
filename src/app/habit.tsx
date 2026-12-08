@@ -9,6 +9,7 @@ import {
   evenShares,
   MEASURES,
   measureName,
+  removeHabit,
   validateHabit,
   warnsOnNewHabit,
   type Habit,
@@ -72,7 +73,7 @@ export default function HabitEditor() {
 
   function remove(habit: Habit) {
     confirmRemoveHabit(habit.name, async () => {
-      await save({ habits: [{ ...habit, archived: true, updatedAt: Date.now() }] });
+      await save((s) => removeHabit(habit, s.goals, Date.now()));
       router.back();
     });
   }

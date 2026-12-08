@@ -12,6 +12,7 @@ import {
   habitFromTemplate,
   needsOnboarding,
   openLinkedGoal,
+  removeHabit,
   templatesToAdd,
   unseenWeeks,
   warnsOnNewHabit,
@@ -39,7 +40,7 @@ export default function HabitsScreen() {
   }
 
   async function remove(habit: Habit) {
-    await save({ habits: [{ ...habit, archived: true, updatedAt: Date.now() }] });
+    await save((s) => removeHabit(habit, s.goals, Date.now()));
   }
 
   if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
