@@ -5,21 +5,28 @@ import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-nati
 
 import { NumberInput } from '../components/NumberInput';
 import { Screen } from '../components/Screen';
-import { evenShares, linkableHabits, validateGoal, type Goal } from '../core';
+import { evenShares, linkableHabits, validateGoal, type Goal, type Measure } from '../core';
 import { useGame } from '../storage/GameStore';
 
 /** A standalone Goal holds at most this many Stats; picking them splits its XP evenly, like a Habit. */
 const MAX_STATS = 2;
 
-/** Goal editor: creates a Timed Goal, standalone with its own Stats or linked to a Timed Habit. */
+/** Goal editor: creates a Timed or Action Goal (Measure is fixed once saved); a Timed Goal can link to a Timed Habit instead of picking Stats. */
 export default function GoalEditor() {
   const { state, save } = useGame();
   // Inputs stay strings while typing; validateGoal judges the parsed values on save.
-  const [form, setForm] = useState({ name: '', targetHours: '', deadline: '', statIds: [] as string[] });
+  const [form, setForm] = useState({
+    name: '',
+    measure: 'timed' as Measure,
+    targetHours: '',
+    deadline: '',
+    statIds: [] as string[],
+  });
   const [errors, setErrors] = useState<string[]>([]);
-  // A linked Goal takes its Stat XP through the Habit, so it picks a Habit instead of Stats.
-  const [habitId, setHabitId] = useState<string | null>(null);
-  const habits = linkableHabits(state);
+  // A linked Goal takes its Stat XP through the Habit, so it picks a Habit instead of Stats. Only Timed Goals link.
+  const [pickedHabitId, setHabitId] = useState<string | null>(null);
+  const habitId = form.measure === 'timed' ? pickedHabitId : null;
+  const habits = form.measure === 'timed' ? linkableHabits(state) : [];
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
   function toggleStat(statId: string) {
@@ -34,9 +41,10 @@ export default function GoalEditor() {
       id: randomUUID(),
       updatedAt: now,
       name: form.name.trim(),
-      measure: 'timed',
+      measure: form.measure,
       // An empty field is NaN, so validation refuses it rather than reading it as 0.
-      targetMinutes: Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
+      targetMinutes:
+        form.measure === 'action' ? null : Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
       deadline: form.deadline.trim() || null,
       habitId,
       stats: habitId === null ? evenShares(form.statIds) : [],
@@ -56,16 +64,40 @@ export default function GoalEditor() {
     <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: 'New Goal' }} />
 
+      <Text style={styles.label}>Measure</Text>
+      <View style={styles.row}>
+        {(['timed', 'action'] as const).map((measure) => (
+          <Pressable
+            key={measure}
+            onPress={() => set({ measure })}
+            style={[styles.chip, form.measure === measure && styles.chipOn]}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: form.measure === measure }}
+          >
+            <Text>{measure === 'timed' ? 'Timed' : 'Action'}</Text>
+          </Pressable>
+        ))}
+      </View>
+
       <Text style={styles.label}>Name</Text>
       <TextInput
         style={styles.input}
         value={form.name}
         onChangeText={(name) => set({ name })}
-        placeholder="e.g. Play guitar 50 hours"
+        placeholder={form.measure === 'timed' ? 'e.g. Play guitar 50 hours' : 'e.g. Sign up for a 5K'}
       />
 
-      <Text style={styles.label}>Target (hours)</Text>
-      <NumberInput decimal value={form.targetHours} onChange={(targetHours) => set({ targetHours })} placeholder="e.g. 50" />
+      {form.measure === 'timed' && (
+        <>
+          <Text style={styles.label}>Target (hours)</Text>
+          <NumberInput
+            decimal
+            value={form.targetHours}
+            onChange={(targetHours) => set({ targetHours })}
+            placeholder="e.g. 50"
+          />
+        </>
+      )}
 
       {habits.length > 0 && (
         <>
