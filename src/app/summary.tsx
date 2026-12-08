@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { fromDateKey, markSeen, unseenWeeks } from '../core';
+import { fromDateKey, markSeen, statName, unseenWeeks } from '../core';
 import { useGame } from '../storage/GameStore';
 
 /** Monday summary: every evaluated week not shown yet, in one view. Shown once: the weeks are marked seen on open. */
@@ -11,10 +11,10 @@ export default function SummaryScreen() {
   // Keep the weeks from first render; marking them seen empties `unseenWeeks`.
   const [weeks] = useState(() => unseenWeeks(state.weeks));
   useEffect(() => {
-    if (weeks.length) save({ weeks: markSeen(weeks, Date.now()) });
+    const ids = new Set(weeks.map((w) => w.id));
+    // Mark the stored records (a late fix may have revised one since this render), not the snapshot.
+    if (weeks.length) save((s) => ({ weeks: markSeen(s.weeks.filter((w) => ids.has(w.id)), Date.now()) }));
   }, [weeks, save]);
-
-  const statName = (id: string | null) => (id === null ? 'Overall' : (state.stats.find((s) => s.id === id)?.name ?? 'Unknown Stat'));
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
@@ -30,12 +30,12 @@ export default function SummaryScreen() {
           ))}
           {Object.entries(week.xpLost).map(([statId, xp]) => (
             <Text key={statId}>
-              {statName(statId)}: −{xp} XP
+              {statName(state.stats, statId)}: −{xp} XP
             </Text>
           ))}
           {week.levelChanges.map((c) => (
             <Text key={c.statId ?? 'overall'}>
-              {statName(c.statId)}: Level {c.from} → {c.to}
+              {statName(state.stats, c.statId)}: Level {c.from} → {c.to}
             </Text>
           ))}
           {!Object.keys(week.xpLost).length && <Text>No XP lost.</Text>}

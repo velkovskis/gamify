@@ -1,9 +1,10 @@
-import { applyXp } from './stats';
-import { logActivity } from './xp';
+import { reviseWeeks } from './misses';
+import { applyXp, negateXp } from './stats';
+import { activityXp, logActivity } from './xp';
 import { dayStart } from './week';
-import type { Activity, Habit, Millis, Stat, XpByStat } from './types';
+import type { Activity, EvaluatedWeek, GameState, Habit, Millis, Stat, XpByStat } from './types';
 
-/** How many days back an Activity can be added, edited or deleted. Older weeks stay as they were (no erasing Misses). */
+/** How many days back an Activity can be added, edited or deleted. Older weeks stay as they were. */
 export const BACKFILL_DAYS = 2;
 
 /** Local midnights of today and the BACKFILL_DAYS before it, newest first: the days manual entry offers. */
@@ -25,37 +26,54 @@ function assertInWindow(t: Millis, now: Millis): void {
   }
 }
 
-/** A manual entry (not timed) dated today or up to BACKFILL_DAYS back; anything else throws. */
+/** What a manual change saves: the changed Stats and any evaluated week whose Misses it corrected. */
+export interface Backfill {
+  stats: Stat[];
+  weeks: EvaluatedWeek[];
+}
+
+/** Applies an Activity change's XP (`changed` Stats), then corrects the evaluated weeks of `days` for `activities`. */
+function withWeeks(state: GameState, changed: Stat[], activities: Activity[], days: Millis[], now: Millis): Backfill {
+  const stats = state.stats.map((s) => changed.find((c) => c.id === s.id) ?? s);
+  const revised = reviseWeeks({ ...state, stats, activities }, days, now);
+  const byId = new Map([...changed, ...revised.stats].map((s) => [s.id, s]));
+  return { stats: [...byId.values()], weeks: revised.weeks };
+}
+
+/** A manual Activity (not timed) dated today or up to BACKFILL_DAYS back; anything else throws a RangeError. */
 export function logPastActivity(
   habit: Habit,
-  stats: Stat[],
+  state: GameState,
   args: { id: string; amount: number; occurredAt: Millis; now: Millis },
-): { activity: Activity; stats: Stat[] } {
+): Backfill & { activity: Activity } {
   assertInWindow(args.occurredAt, args.now);
-  return logActivity(habit, stats, args);
+  const { activity, stats } = logActivity(habit, state.stats, args);
+  return { activity, ...withWeeks(state, stats, [...state.activities, activity], [activity.occurredAt], args.now) };
 }
 
 /**
  * Changes an Activity's amount and/or day, recomputing its XP with the Habit's current conversion
  * (a timer session keeps its start bonus). Both the old and the new day must be inside the window.
- * Returns the updated Activity and the Stats changed by the XP difference.
  */
 export function editActivity(
   activity: Activity,
   habit: Habit,
-  stats: Stat[],
+  state: GameState,
   { amount, occurredAt, now }: { amount: number; occurredAt: Millis; now: Millis },
-): { activity: Activity; stats: Stat[] } {
+): Backfill & { activity: Activity } {
   assertInWindow(activity.occurredAt, now);
   assertInWindow(occurredAt, now);
-  const { xp } = logActivity(habit, [], { id: activity.id, amount, occurredAt, now, timed: activity.timed }).activity;
-  const delta: XpByStat = Object.fromEntries(Object.entries(activity.xp).map(([id, old]) => [id, -old]));
+  const xp = activityXp(habit, amount, activity.timed);
+  const delta = negateXp(activity.xp);
   for (const [id, gained] of Object.entries(xp)) delta[id] = (delta[id] ?? 0) + gained;
-  return { activity: { ...activity, amount, occurredAt, xp, updatedAt: now }, stats: applyXp(stats, delta, now) };
+  const edited = { ...activity, amount, occurredAt, xp, updatedAt: now };
+  const activities = state.activities.map((a) => (a.id === activity.id ? edited : a));
+  return { activity: edited, ...withWeeks(state, applyXp(state.stats, delta, now), activities, [activity.occurredAt, occurredAt], now) };
 }
 
-/** Takes back the XP an Activity earned (floored at 0). Returns the changed Stats; the caller removes the Activity. */
-export function deleteActivity(activity: Activity, stats: Stat[], now: Millis): Stat[] {
+/** Takes back the XP an Activity earned (floored at 0). The caller removes the Activity. */
+export function deleteActivity(activity: Activity, state: GameState, now: Millis): Backfill {
   assertInWindow(activity.occurredAt, now);
-  return applyXp(stats, Object.fromEntries(Object.entries(activity.xp).map(([id, xp]) => [id, -xp])), now);
+  const activities = state.activities.filter((a) => a.id !== activity.id);
+  return withWeeks(state, applyXp(state.stats, negateXp(activity.xp), now), activities, [activity.occurredAt], now);
 }

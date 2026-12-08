@@ -1,15 +1,14 @@
 import { randomUUID } from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Button, ScrollView, StyleSheet, Text } from 'react-native';
+import { Button, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { HabitCard } from '../../components/HabitCard';
-import { celebrateLevelUps } from '../../components/levelUp';
+import { celebrateLevelUps, confirmLongActivity, warnFewerHabits } from '../../components/alerts';
 import {
   daysDone,
   habitFromTemplate,
   logActivity,
-  needsLongSessionConfirmation,
   needsOnboarding,
   TEMPLATES,
   unseenWeeks,
@@ -38,35 +37,33 @@ export default function TodayScreen() {
   }
 
   async function log(habit: Habit, amount: number, startedAt?: number) {
-    const now = Date.now();
-    const { activity, stats } = logActivity(habit, state.stats, {
-      id: randomUUID(),
-      amount,
-      occurredAt: startedAt ?? now,
-      now,
-      timed: startedAt !== undefined,
+    const id = randomUUID();
+    const saved = await save((s) => {
+      const now = Date.now();
+      const { activity, stats } = logActivity(habit, s.stats, {
+        id,
+        amount,
+        occurredAt: startedAt ?? now,
+        now,
+        timed: startedAt !== undefined,
+      });
+      return { activities: [activity], stats };
     });
-    await save({ activities: [activity], stats });
     if (startedAt !== undefined) setTimer(null);
-    router.push({ pathname: '/xp-earned', params: { activityId: activity.id } });
-    celebrateLevelUps(state.stats, stats);
+    router.push({ pathname: '/xp-earned', params: { activityId: id } });
+    celebrateLevelUps(saved);
   }
 
   function onLog(habit: Habit, amount: number, startedAt?: number) {
-    if (startedAt !== undefined && needsLongSessionConfirmation(amount)) {
-      Alert.alert('Are you sure?', `Save a ${amount}-minute session? That's over 3 hours.`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Save', onPress: () => log(habit, amount, startedAt) },
-      ]);
-    } else {
-      log(habit, amount, startedAt);
-    }
+    const go = () => log(habit, amount, startedAt);
+    if (startedAt !== undefined) confirmLongActivity(amount, go);
+    else go();
   }
 
   async function add(template: Template) {
     const warn = warnsOnNewHabit(state.habits);
     await save({ habits: [habitFromTemplate(template, { id: randomUUID(), now: Date.now() })] });
-    if (warn) Alert.alert(`${template.name} added`, 'Starting with fewer Habits makes them stick.');
+    if (warn) warnFewerHabits(template.name);
   }
 
   if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
@@ -77,14 +74,14 @@ export default function TodayScreen() {
         <HabitCard
           key={habit.id}
           habit={habit}
-          doneThisWeek={daysDone(habit.id, state.activities, now)}
+          daysDone={daysDone(habit.id, state.activities, now)}
           startedAt={timer?.habitId === habit.id ? timer.startedAt : null}
           blocked={!!timer && timer.habitId !== habit.id}
           onStart={() => setTimer({ habitId: habit.id, startedAt: Date.now() })}
           onDiscard={() => setTimer(null)}
           onLog={(amount, startedAt) => onLog(habit, amount, startedAt)}
           onEdit={() => router.push(`/habit?id=${habit.id}`)}
-          onPastEntries={() => router.push(`/activity?habitId=${habit.id}`)}
+          onPastActivities={() => router.push(`/activity?habitId=${habit.id}`)}
         />
       ))}
       <Text style={styles.heading}>Add a Habit</Text>

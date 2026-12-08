@@ -39,12 +39,13 @@ export function needsLongSessionConfirmation(minutes: number): boolean {
 /** Flat XP for starting the timer, so starting itself pays. Tune here. */
 export const TIMER_BONUS_XP = 5;
 
-/** XP = amount × the Habit's conversion (+ TIMER_BONUS_XP when `timed`), split across its Stats. */
+/** XP = amount × the Habit's conversion (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
 export function activityXp(habit: Habit, amount: number, timed = false): XpByStat {
+  if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
   return splitXp(Math.round(amount * habit.xpPerUnit) + (timed ? TIMER_BONUS_XP : 0), habit.stats);
 }
 
-/** A new Activity and the Stats its XP changed. Throws a RangeError for an amount that isn't above 0. */
+/** A new Activity and the Stats its XP changed (see activityXp). */
 export function logActivity(
   habit: Habit,
   stats: Stat[],
@@ -56,10 +57,14 @@ export function logActivity(
     timed = false,
   }: { id: string; amount: number; occurredAt: Millis; now: Millis; timed?: boolean },
 ): { activity: Activity; stats: Stat[] } {
-  if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
   const xp = activityXp(habit, amount, timed);
   return {
     activity: { id, updatedAt: now, habitId: habit.id, amount, occurredAt, timed, xp },
     stats: applyXp(stats, xp, now),
   };
+}
+
+/** All the XP in a per-Stat split. */
+export function totalXp(xp: XpByStat): number {
+  return Object.values(xp).reduce((sum, n) => sum + n, 0);
 }

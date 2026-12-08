@@ -3,8 +3,9 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { celebrateLevelUps } from '../components/levelUp';
+import { celebrateLevelUps, confirmLongActivity } from '../components/alerts';
 import {
+  amountLabel,
   BACKFILL_DAYS,
   backfillDays,
   dayStart,
@@ -13,7 +14,7 @@ import {
   inBackfillWindow,
   isLoggableAmount,
   logPastActivity,
-  needsLongSessionConfirmation,
+  totalXp,
   type Activity,
 } from '../core';
 import { useGame } from '../storage/GameStore';
@@ -21,8 +22,8 @@ import { useGame } from '../storage/GameStore';
 const weekday = (t: number, style: 'long' | 'short') => new Date(t).toLocaleDateString(undefined, { weekday: style });
 
 /**
- * Manual entry and fixing mistakes, limited to today and the BACKFILL_DAYS before it.
- * `/activity?habitId=<id>` adds an entry and lists the Habit's entries still in the window;
+ * Manual logging and fixing mistaken Activities, limited to today and the BACKFILL_DAYS before it.
+ * `/activity?habitId=<id>` adds an Activity and lists the Habit's Activities still in the window;
  * `/activity?id=<activityId>` edits or deletes one.
  */
 export default function ActivityScreen() {
@@ -36,17 +37,16 @@ export default function ActivityScreen() {
   if (!habit) return null;
 
   const done = habit.unit === 'done';
-  const unitLabel = habit.unit === 'minutes' ? 'min' : habit.unit;
   const parsed = Number(amountText);
   const amount = done ? 1 : amountText.trim() && isLoggableAmount(parsed) ? parsed : null;
   const recent = state.activities
     .filter((a) => a.habitId === habit.id && inBackfillWindow(a.occurredAt, now))
     .sort((a, b) => b.occurredAt - a.occurredAt);
 
-  /** Runs a core change; the window may have closed since the screen opened (past midnight), which the core refuses. */
-  function attempt<T>(change: () => T): T | null {
+  /** Saves a core change; the window may have closed since the screen opened (past midnight), which the core refuses. */
+  async function attempt(...args: Parameters<typeof save>) {
     try {
-      return change();
+      return await save(...args);
     } catch (e) {
       if (!(e instanceof RangeError)) throw e;
       Alert.alert('Too late to change', e.message);
@@ -55,47 +55,38 @@ export default function ActivityScreen() {
   }
 
   async function commit(amount: number) {
-    const t = Date.now();
-    // Keep the original time when the day is unchanged; a new entry for today is dated now.
-    const base = existing?.occurredAt ?? t;
-    const occurredAt = day === dayStart(base) ? base : day;
-    const before = state.stats;
-    const result = attempt(() =>
-      existing
-        ? editActivity(existing, habit!, before, { amount, occurredAt, now: t })
-        : logPastActivity(habit!, before, { id: randomUUID(), amount, occurredAt, now: t }),
-    );
-    if (!result) return;
-    await save({ activities: [result.activity], stats: result.stats });
+    const newId = randomUUID();
+    const saved = await attempt((s) => {
+      const t = Date.now();
+      // Keep the original time when the day is unchanged; a new Activity for today is dated now.
+      const base = existing?.occurredAt ?? t;
+      const occurredAt = day === dayStart(base) ? base : day;
+      const { activity, stats, weeks } = existing
+        ? editActivity(existing, habit!, s, { amount, occurredAt, now: t })
+        : logPastActivity(habit!, s, { id: newId, amount, occurredAt, now: t });
+      return { activities: [activity], stats, weeks };
+    });
+    if (!saved) return;
     if (existing) router.back();
-    else router.replace({ pathname: '/xp-earned', params: { activityId: result.activity.id } });
-    celebrateLevelUps(before, result.stats);
+    else router.replace({ pathname: '/xp-earned', params: { activityId: newId } });
+    celebrateLevelUps(saved);
   }
 
   function submit() {
     if (amount === null) return;
-    if (habit!.unit === 'minutes' && needsLongSessionConfirmation(amount)) {
-      Alert.alert('Are you sure?', `Save a ${amount}-minute session? That's over 3 hours.`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Save', onPress: () => commit(amount) },
-      ]);
-    } else {
-      commit(amount);
-    }
+    if (habit!.unit === 'minutes') confirmLongActivity(amount, () => commit(amount));
+    else commit(amount);
   }
 
   function remove(activity: Activity) {
-    const xp = Object.values(activity.xp).reduce((sum, x) => sum + x, 0);
-    Alert.alert('Delete this entry?', `Its ${xp} XP comes off your Stats.`, [
+    Alert.alert('Delete this Activity?', `Its ${totalXp(activity.xp)} XP comes off your Stats.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          const stats = attempt(() => deleteActivity(activity, state.stats, Date.now()));
-          if (!stats) return;
-          await save({ stats }, { activities: [activity] });
-          router.back();
+          const saved = await attempt((s) => deleteActivity(activity, s, Date.now()), { activities: [activity] });
+          if (saved) router.back();
         },
       },
     ]);
@@ -131,16 +122,16 @@ export default function ActivityScreen() {
 
       {!existing && (
         <>
-          <Text style={styles.label}>Entries you can still fix</Text>
+          <Text style={styles.label}>Activities you can still fix</Text>
           {!recent.length && <Text style={styles.hint}>None in the last {BACKFILL_DAYS} days.</Text>}
           {recent.map((a) => (
             <Button
               key={a.id}
-              title={`${weekday(a.occurredAt, 'short')}: ${done ? 'done' : `${a.amount} ${unitLabel}`} · +${Object.values(a.xp).reduce((s, x) => s + x, 0)} XP`}
+              title={`${weekday(a.occurredAt, 'short')}: ${amountLabel(habit.unit, a.amount)} · +${totalXp(a.xp)} XP`}
               onPress={() => router.push(`/activity?id=${a.id}`)}
             />
           ))}
-          <Text style={styles.hint}>Older entries are locked so past weeks stay as they were.</Text>
+          <Text style={styles.hint}>Older Activities are locked so past weeks stay as they were.</Text>
         </>
       )}
     </ScrollView>

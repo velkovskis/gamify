@@ -30,3 +30,13 @@ export function applyXp(stats: Stat[], xp: XpByStat, now: Millis): Stat[] {
 export function newStat(name: string, { id, now }: { id: string; now: Millis }): Stat {
   return { id, name: name.trim(), xp: 0, updatedAt: now };
 }
+
+/** The same XP taken away instead of added. */
+export function negateXp(xp: XpByStat): XpByStat {
+  return Object.fromEntries(Object.entries(xp).map(([id, n]) => [id, -n]));
+}
+
+/** A Stat's name for display; `null` is the overall Level. */
+export function statName(stats: Stat[], id: string | null): string {
+  return id === null ? 'Overall' : (stats.find((s) => s.id === id)?.name ?? 'Unknown Stat');
+}
