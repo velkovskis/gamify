@@ -65,7 +65,7 @@ async function loadAll<T>(db: SQLiteDatabase, table: Table): Promise<T[]> {
 export async function loadState(db: SQLiteDatabase): Promise<GameState> {
   return {
     stats: await loadAll(db, 'stats'),
-    habits: await loadAll(db, 'habits'),
+    habits: (await loadAll<Parameters<typeof upgradeHabitRecord>[0]>(db, 'habits')).map(upgradeHabitRecord),
     activities: await loadAll(db, 'activities'),
     weeks: await loadAll(db, 'weeks'),
   };

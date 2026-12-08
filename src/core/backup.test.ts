@@ -117,14 +117,15 @@ describe('Import checks every field of every record and refuses the whole file o
   });
 });
 
-test('a backup made before Measures still imports, with pages Habits converted to Timed', () => {
+test('a backup made before Measures still imports, with pages Habits converted to Timed and the old Minimum dropped', () => {
   const parsed = JSON.parse(exportBackup(state, { now: MON }));
   const { measure: _, ...rest } = parsed.data.habits[0];
   parsed.data.habits[0] = { ...rest, unit: 'pages', xpPerUnit: 2, sessionAmount: 15, minimumAmount: 1 };
 
   const result = importBackup(JSON.stringify(parsed));
 
-  expect(result.ok && result.state.habits[0]).toEqual({ ...read, measure: 'timed', sessionAmount: 30, minimumAmount: 5 });
+  expect(result.ok && result.state.habits[0]).toEqual({ ...read, measure: 'timed', sessionAmount: 30 });
+  expect(result.ok && 'minimumAmount' in result.state.habits[0]).toBe(false);
 });
 
 test('a backup whose active Habits share a name still imports (older versions allowed it)', () => {

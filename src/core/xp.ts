@@ -24,7 +24,7 @@ export function trimmedMinutes(entered: number, startedAt: Millis, stoppedAt: Mi
   return Math.min(entered, timedMinutes(startedAt, stoppedAt));
 }
 
-/** Any Activity (timer, manual, Minimum) needs an amount above 0. */
+/** Any Activity (timer or manual) needs an amount above 0. */
 export function isLoggableAmount(amount: number): boolean {
   return Number.isFinite(amount) && amount > 0;
 }

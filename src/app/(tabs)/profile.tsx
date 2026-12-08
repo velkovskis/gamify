@@ -14,7 +14,6 @@ export default function ProfileScreen() {
       {state.stats.map((stat) => (
         <LevelRow key={stat.id} name={stat.name} xp={stat.xp} />
       ))}
-      <Button title="Add or rename Stats" onPress={() => router.push('/stats')} />
       <Button title="Settings" onPress={() => router.push('/settings')} />
     </Screen>
   );

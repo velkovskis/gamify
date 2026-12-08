@@ -1,8 +1,5 @@
 import {
   habitFromTemplate,
-  logActivity,
-  newStat,
-  starterStats,
   STAT_IDS,
   TEMPLATES,
   upgradeHabitRecord,
@@ -80,17 +77,8 @@ describe('saving a Habit', () => {
     expect(validateHabit({ ...read, name: '  ' }, [])).toEqual([expect.stringMatching(/name/)]);
   });
 
-  test.each([
-    ['session', { sessionAmount: NaN }],
-    ['Minimum', { minimumAmount: -1 }],
-  ])('a %s that is not a positive number is rejected', (field, change) => {
-    expect(validateHabit({ ...read, ...change }, [])).toEqual([expect.stringContaining(field)]);
-  });
-
-  test('a Minimum bigger than the full session is rejected', () => {
-    expect(validateHabit({ ...read, sessionAmount: 30, minimumAmount: 31 }, [])).toEqual([
-      expect.stringMatching(/Minimum/),
-    ]);
+  test('a session that is not a positive number is rejected', () => {
+    expect(validateHabit({ ...read, sessionAmount: NaN }, [])).toEqual([expect.stringContaining('session')]);
   });
 
   test.each(['07:30', '23:59', null])('a reminder at %s is valid', (reminderTime) => {
@@ -102,37 +90,13 @@ describe('saving a Habit', () => {
   });
 });
 
-describe('custom Stats', () => {
-  test('a new Stat starts at 0 XP, and a Habit feeding it lands its XP there', () => {
-    const crafts = newStat('Crafts', { id: 's-crafts', now: NOW });
-    const stats = [...starterStats(NOW), crafts];
-    const knitting: Habit = {
-      ...read,
-      id: 'h-knit',
-      name: 'Knit',
-      stats: [
-        { statId: crafts.id, percent: 60 },
-        { statId: STAT_IDS.wellbeing, percent: 40 },
-      ],
-    };
-
-    expect(crafts).toMatchObject({ name: 'Crafts', xp: 0 });
-    expect(validateHabit(knitting, [])).toEqual([]);
-    const { stats: changed } = logActivity(knitting, stats, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW });
-    expect(changed.map((s) => [s.name, s.xp])).toEqual([
-      ['Wellbeing', 8],
-      ['Crafts', 12],
-    ]);
-  });
-});
-
 test('editing a Habit made from the Read Template leaves the Template unchanged', () => {
   const before = structuredClone(readTemplate);
   const habit = habitFromTemplate(readTemplate, { id: 'h-read', now: NOW });
 
   habit.stats[0].percent = 50;
   habit.stats.push({ statId: STAT_IDS.social, percent: 50 });
-  const edited: Habit = { ...habit, name: 'Read fiction', weeklyTarget: 5, minimumAmount: 10 };
+  const edited: Habit = { ...habit, name: 'Read fiction', weeklyTarget: 5 };
 
   expect(validateHabit(edited, [])).toEqual([]);
   expect(readTemplate).toEqual(before);
@@ -176,10 +140,10 @@ describe('Habits stored before Measures', () => {
   };
 
   test.each<[string, ReturnType<typeof old>, Partial<Habit>]>([
-    ['pages → Timed, Minimum 5, session 30', old('pages', 15, 1, 2), { measure: 'timed', minimumAmount: 5, sessionAmount: 30 }],
-    ['reps → Action, Minimum = session = 1', old('reps', 50, 10, 0.5), { measure: 'action', minimumAmount: 1, sessionAmount: 1 }],
-    ['minutes → Timed, keeping its sizes', old('minutes', 45, 10, 1), { measure: 'timed', minimumAmount: 10, sessionAmount: 45 }],
-    ['done → Action', old('done', 1, 1, 15), { measure: 'action', minimumAmount: 1, sessionAmount: 1 }],
+    ['pages → Timed, session 30', old('pages', 15, 1, 2), { measure: 'timed', sessionAmount: 30 }],
+    ['reps → Action, session 1', old('reps', 50, 10, 0.5), { measure: 'action', sessionAmount: 1 }],
+    ['minutes → Timed, keeping its size', old('minutes', 45, 10, 1), { measure: 'timed', sessionAmount: 45 }],
+    ['done → Action', old('done', 1, 1, 15), { measure: 'action', sessionAmount: 1 }],
   ])('%s', (_, record, expected) => {
     const habit = upgradeHabitRecord(record);
 
@@ -187,7 +151,10 @@ describe('Habits stored before Measures', () => {
     expect(validateHabit(habit, [])).toEqual([]);
   });
 
-  test('a Habit that already has a Measure is left alone', () => {
-    expect(upgradeHabitRecord(read)).toBe(read);
+  test('a Habit saved with the old Minimum loads without it', () => {
+    const habit = upgradeHabitRecord({ ...read, minimumAmount: 5 });
+
+    expect(habit).toEqual(read);
+    expect('minimumAmount' in habit).toBe(false);
   });
 });

@@ -18,7 +18,7 @@ describe("this week's progress toward the Weekly target", () => {
     expect(daysDone(read.id, activities, NOW)).toBe(1);
   });
 
-  test('a Minimum on Monday and a full session on Wednesday make 2', () => {
+  test('a short Activity on Monday and a full session on Wednesday make 2', () => {
     const activities = [logRead('a1', 1, at(7, 8)), logRead('a2', 30, at(9, 20))];
 
     expect(daysDone(read.id, activities, NOW)).toBe(2);

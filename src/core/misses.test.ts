@@ -48,7 +48,7 @@ function done(habit: Habit, occurredAt: Millis, id = `a-${occurredAt}`): Activit
 }
 
 // 1 minute: 1 XP, all to Fitness (70/30 largest remainder).
-const minimum = (habit: Habit, occurredAt: Millis) =>
+const oneMinute = (habit: Habit, occurredAt: Millis) =>
   logActivity(habit, withXp({}), { id: `m-${occurredAt}`, amount: 1, occurredAt, now: occurredAt }).activity;
 
 // Read and Run were created the Sunday before Week 1, and that creation week is already evaluated.
@@ -61,8 +61,8 @@ const xpOf = (stats: Stat[]) => Object.fromEntries(stats.map((s) => [s.id, s.xp]
 
 describe('when a week ends, Misses pull down Stats', () => {
   test('3×/week Run, one Activity → 2 Misses, 1 forgiven, 1 charges ⅓ of a session split 70/30, Fitness ends the week from Level 6 to 5', () => {
-    // Fitness 1003 on Monday (Level 6), +1 from a Minimum Run → 1004, −7 for the Miss → 997 (Level 5).
-    const state = game({ stats: withXp({ fitness: 1004 }), habits: [run], activities: [minimum(run, at(2, 7))] });
+    // Fitness 1003 on Monday (Level 6), +1 from a 1-minute Run → 1004, −7 for the Miss → 997 (Level 5).
+    const state = game({ stats: withXp({ fitness: 1004 }), habits: [run], activities: [oneMinute(run, at(2, 7))] });
     expect(levelOf(1003).level).toBe(6);
 
     const { weeks, stats } = evaluateWeeks(state, { now: at(7, 9), newId });
@@ -263,7 +263,7 @@ describe('catching up and evaluating each week exactly once', () => {
 
 describe('Monday summary shows each evaluated week once', () => {
   test('two weeks ended while away: both are pending together, oldest first, with all four kinds of data; once marked seen, none are pending', () => {
-    const state = game({ stats: withXp({ fitness: 1004 }), habits: [run], activities: [minimum(run, at(2, 7))] });
+    const state = game({ stats: withXp({ fitness: 1004 }), habits: [run], activities: [oneMinute(run, at(2, 7))] });
     const { weeks } = evaluateWeeks(state, { now: at(15, 9), newId });
     const saved = [...state.weeks.map((w) => ({ ...w, seenAt: WEEK_1 })), ...weeks];
 

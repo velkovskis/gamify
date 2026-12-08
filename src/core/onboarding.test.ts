@@ -20,32 +20,21 @@ function habit(id: string, templateId: string, archived = false): Habit {
   return { ...habitFromTemplate(template(templateId), { id, now: NOW }), archived };
 }
 
-test('the app ships the 10 Templates from the spec, with their Measures, Minimums and Stat percentages', () => {
-  const summary = TEMPLATES.map((t) => [
-    t.name,
-    t.measure,
-    t.minimumAmount,
-    Object.fromEntries(t.stats.map((s) => [s.statId, s.percent])),
-  ]);
+test('the app ships the 10 Templates from the spec, with their Measures and Stat percentages', () => {
+  const summary = TEMPLATES.map((t) => [t.name, t.measure, Object.fromEntries(t.stats.map((s) => [s.statId, s.percent]))]);
 
   expect(summary).toEqual([
-    ['Read', 'timed', 1, { [knowledge]: 100 }],
-    ['Gym workout', 'timed', 5, { [fitness]: 100 }],
-    ['Run', 'timed', 5, { [fitness]: 80, [wellbeing]: 20 }],
-    ['Walk', 'timed', 10, { [fitness]: 50, [wellbeing]: 50 }],
-    ['Yoga / stretching', 'timed', 5, { [fitness]: 50, [wellbeing]: 50 }],
-    ['Meditate', 'timed', 2, { [wellbeing]: 100 }],
-    ['Learn a language', 'timed', 5, { [knowledge]: 100 }],
-    ['Practice an instrument', 'timed', 5, { [creativity]: 100 }],
-    ['Draw / write', 'timed', 5, { [creativity]: 100 }],
-    ['Reach out to a friend', 'action', 1, { [social]: 100 }],
+    ['Read', 'timed', { [knowledge]: 100 }],
+    ['Gym workout', 'timed', { [fitness]: 100 }],
+    ['Run', 'timed', { [fitness]: 80, [wellbeing]: 20 }],
+    ['Walk', 'timed', { [fitness]: 50, [wellbeing]: 50 }],
+    ['Yoga / stretching', 'timed', { [fitness]: 50, [wellbeing]: 50 }],
+    ['Meditate', 'timed', { [wellbeing]: 100 }],
+    ['Learn a language', 'timed', { [knowledge]: 100 }],
+    ['Practice an instrument', 'timed', { [creativity]: 100 }],
+    ['Draw / write', 'timed', { [creativity]: 100 }],
+    ['Reach out to a friend', 'action', { [social]: 100 }],
   ]);
-});
-
-test('every Template session is worth more than its Minimum', () => {
-  for (const t of TEMPLATES) {
-    expect(t.sessionAmount).toBeGreaterThanOrEqual(t.minimumAmount);
-  }
 });
 
 describe('onboarding', () => {

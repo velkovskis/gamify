@@ -76,7 +76,7 @@ function isHabit(h: Habit): boolean {
   const shaped =
     typeof h.name === 'string' &&
     MEASURES.includes(h.measure) &&
-    [h.sessionAmount, h.minimumAmount, h.weeklyTarget].every(isTime) &&
+    [h.sessionAmount, h.weeklyTarget].every(isTime) &&
     Array.isArray(h.stats) &&
     h.stats.every((s) => isObject(s) && typeof s.statId === 'string' && isTime(s.percent)) &&
     (h.reminderTime === null || typeof h.reminderTime === 'string') &&

@@ -31,8 +31,6 @@ export interface Habit extends Entity {
   measure: Measure;
   /** Full session size: minutes for Timed, 1 for Action. Not editable: the Template default, or 30 for a custom Timed Habit. */
   sessionAmount: number;
-  /** Minimum: minutes for Timed, 1 for Action. */
-  minimumAmount: number;
   /** 1–7 sessions per Monday–Sunday week. */
   weeklyTarget: number;
   stats: StatShare[];

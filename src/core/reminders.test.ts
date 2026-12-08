@@ -5,17 +5,10 @@ const readTemplate = TEMPLATES.find((t) => t.id === 'read')!;
 const read: Habit = { ...habitFromTemplate(readTemplate, { id: 'h-read', now: NOW }), reminderTime: '07:30' };
 
 describe('Habit reminders', () => {
-  test('a reminder fires daily at its local time and suggests the Minimum', () => {
+  test('a reminder fires daily at its local time, titled with the Habit name', () => {
     expect(reminders([read])).toEqual([
-      { habitId: 'h-read', hour: 7, minute: 30, title: 'Just the Minimum', body: 'Read 1 minute?' },
+      { habitId: 'h-read', hour: 7, minute: 30, title: 'Read', body: 'Ready to start?' },
     ]);
-  });
-
-  test.each<[Partial<Habit>, string]>([
-    [{ name: 'Read', measure: 'timed', minimumAmount: 5 }, 'Read 5 minutes?'],
-    [{ name: 'Call mum', measure: 'action', minimumAmount: 1 }, 'Call mum?'],
-  ])('%o suggests "%s"', (change, body) => {
-    expect(reminders([{ ...read, ...change }])[0].body).toBe(body);
   });
 
   test('a Habit with the reminder off, or archived, gets no reminder', () => {

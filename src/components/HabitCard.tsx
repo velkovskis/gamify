@@ -29,7 +29,7 @@ function loggable(text: string): number | null {
   return text.trim() !== '' && isLoggableAmount(n) ? n : null;
 }
 
-/** One Habit on Today: timer and Minimum for a Timed Habit, one tap "Done" for an Action. */
+/** One Habit on Today: a timer for a Timed Habit, one tap "Done" for an Action. */
 export function HabitCard({
   habit,
   daysDone,
@@ -45,14 +45,6 @@ export function HabitCard({
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
   const amount = loggable(amountText);
-
-  const minimum = (
-    <Button
-      title={`Do the Minimum (${amountLabel('timed', habit.minimumAmount)})`}
-      disabled={startedAt !== null}
-      onPress={() => onLog(habit.minimumAmount)}
-    />
-  );
 
   function body() {
     if (habit.measure === 'action') return <Button title="Done" onPress={() => onLog(1)} />;
@@ -104,12 +96,7 @@ export function HabitCard({
       );
     }
 
-    return (
-      <>
-        <Button title="Start" disabled={blocked} onPress={onStart} />
-        {minimum}
-      </>
-    );
+    return <Button title="Start" disabled={blocked} onPress={onStart} />;
   }
 
   return (

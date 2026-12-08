@@ -15,8 +15,6 @@ export function validateHabit(habit: Habit, habits: Habit[]): string[] {
     errors.push(`You already have a Habit called ${habit.name.trim()}`);
   }
   if (!isPositive(habit.sessionAmount)) errors.push('Full session size must be a positive number');
-  if (!isPositive(habit.minimumAmount)) errors.push('Minimum must be a positive number');
-  else if (habit.minimumAmount > habit.sessionAmount) errors.push('Minimum cannot be bigger than the full session');
   if (!(Number.isInteger(habit.weeklyTarget) && habit.weeklyTarget >= 1 && habit.weeklyTarget <= 7)) {
     errors.push('Weekly target must be a whole number from 1 to 7');
   }
@@ -49,14 +47,14 @@ export function amountLabel(measure: Measure, n: number): string {
   return measure === 'action' ? 'done' : `${n} ${n === 1 ? 'minute' : 'minutes'}`;
 }
 
-/** A Habit as stored before Measures replaced units (minutes/pages/reps/done, each with its own XP conversion). */
-type UnitHabit = Omit<Habit, 'measure'> & { unit: string; xpPerUnit: number };
+/** A Habit as stored by older versions: a unit with its own XP conversion (before Measures), and/or a Minimum. */
+type OldHabit = Omit<Habit, 'measure'> & { measure?: Measure; unit?: string; xpPerUnit?: number; minimumAmount?: number };
 
-/** Converts a pre-Measure Habit (storage migration v4 and old backups): minutes/pages → Timed, done/reps → Action. Others pass through. */
-export function upgradeHabitRecord(record: Habit | UnitHabit): Habit {
-  if (!('unit' in record)) return record;
-  const { unit, xpPerUnit: _, ...rest } = record;
+/** Brings an older Habit record (storage load and old backups) up to date: minutes/pages → Timed, done/reps → Action; drops the removed Minimum. */
+export function upgradeHabitRecord(record: OldHabit): Habit {
+  const { unit, xpPerUnit: _, minimumAmount: __, ...rest } = record;
+  if (unit === undefined) return rest as Habit;
   if (unit === 'minutes') return { ...rest, measure: 'timed' };
-  if (unit === 'pages') return { ...rest, measure: 'timed', minimumAmount: 5, sessionAmount: 30 };
-  return { ...rest, measure: 'action', minimumAmount: 1, sessionAmount: 1 };
+  if (unit === 'pages') return { ...rest, measure: 'timed', sessionAmount: 30 };
+  return { ...rest, measure: 'action', sessionAmount: 1 };
 }

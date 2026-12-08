@@ -60,7 +60,6 @@ describe('XP follows from the Measure', () => {
       ...read,
       measure: 'action',
       sessionAmount: 1,
-      minimumAmount: 1,
       stats: [{ statId: STAT_IDS.social, percent: 100 }],
     };
 
@@ -69,10 +68,8 @@ describe('XP follows from the Measure', () => {
     expect(activity.xp).toEqual({ [STAT_IDS.social]: 15 });
   });
 
-  test('"Do the Minimum" on a Timed Habit with a 5-minute Minimum earns 5 XP (1 XP per minute)', () => {
-    const timed: Habit = { ...read, minimumAmount: 5 };
-
-    const { activity } = logActivity(timed, stats, { id: 'a1', amount: timed.minimumAmount, occurredAt: NOW, now: NOW });
+  test('a 5-minute Activity on a Timed Habit earns 5 XP (1 XP per minute)', () => {
+    const { activity } = logActivity(read, stats, { id: 'a1', amount: 5, occurredAt: NOW, now: NOW });
 
     expect(activity).toMatchObject({ amount: 5, xp: { [STAT_IDS.knowledge]: 5 } });
   });
