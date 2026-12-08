@@ -5,7 +5,7 @@ import { Button, StyleSheet, Text } from 'react-native';
 
 import { Screen } from '../../components/Screen';
 import { HabitCard } from '../../components/HabitCard';
-import { celebrateLevelUps, confirmLongActivity, confirmRemoveHabit, warnFewerHabits } from '../../components/alerts';
+import { celebrate, confirmLongActivity, confirmRemoveHabit, warnFewerHabits } from '../../components/alerts';
 import {
   daysDone,
   habitFromTemplate,
@@ -57,7 +57,7 @@ export default function HabitsScreen() {
     });
     if (startedAt !== undefined) setTimer(null);
     router.push({ pathname: '/xp-earned', params: { activityId: id } });
-    celebrateLevelUps(saved);
+    celebrate(saved);
   }
 
   function onLog(habit: Habit, amount: number, startedAt?: number) {
