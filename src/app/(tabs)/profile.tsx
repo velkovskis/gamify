@@ -10,7 +10,7 @@ export default function ProfileScreen() {
   const { state } = useGame();
   return (
     <Screen contentContainerStyle={styles.screen}>
-      <LevelRow name="Overall" xp={overallXp(state.stats)} big />
+      <LevelRow name="Overall" xp={overallXp(state)} big />
       {state.stats.map((stat) => (
         <LevelRow key={stat.id} name={stat.name} xp={stat.xp} />
       ))}

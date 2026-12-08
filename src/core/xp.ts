@@ -42,6 +42,14 @@ export const TIMER_BONUS_XP = 5;
 /** XP per minute of a Timed Habit and per "Done" of an Action. Not editable; tune here. */
 export const XP_PER: Record<Measure, number> = { timed: 1, action: 15 };
 
+// Goal bonuses toward the overall Level only (never Stat XP). First guesses; tune here.
+/** Every Activity toward a Goal adds this share of its whole XP (start-timer bonus included), rounded to whole XP. */
+export const GOAL_ACTIVITY_BONUS = 0.2;
+/** A finished Timed Goal awards this share of its target's XP once: 50 hours = 3000 XP → 600. */
+export const TIMED_GOAL_COMPLETION_BONUS = 0.2;
+/** A finished Action Goal awards this XP once. */
+export const ACTION_GOAL_COMPLETION_BONUS_XP = 50;
+
 /** XP = amount × XP_PER[measure] (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
 export function activityXp(habit: Habit, amount: number, timed = false): XpByStat {
   if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
@@ -62,9 +70,14 @@ export function logActivity(
 ): { activity: Activity; stats: Stat[] } {
   const xp = activityXp(habit, amount, timed);
   return {
-    activity: { id, updatedAt: now, habitId: habit.id, amount, occurredAt, timed, xp },
+    activity: { id, updatedAt: now, habitId: habit.id, goalId: null, amount, occurredAt, timed, xp, goalBonusXp: 0 },
     stats: applyXp(stats, xp, now),
   };
+}
+
+/** An Activity as stored before Goals (storage before migration v5, backup version 1): no Goal, no Goal bonus. */
+export function upgradeActivityRecord(record: Omit<Activity, 'goalId' | 'goalBonusXp'>): Activity {
+  return { goalId: null, goalBonusXp: 0, ...record };
 }
 
 /** All the XP in a per-Stat split. */

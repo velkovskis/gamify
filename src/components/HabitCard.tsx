@@ -27,7 +27,7 @@ function loggable(text: string): number | null {
   return text.trim() !== '' && isLoggableAmount(n) ? n : null;
 }
 
-/** One Habit on Today: a timer for a Timed Habit, one tap "Done" for an Action. */
+/** One Habit on the Habits tab: a timer for a Timed Habit, one tap "Done" for an Action. */
 export function HabitCard({
   habit,
   daysDone,

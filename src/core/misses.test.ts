@@ -8,8 +8,10 @@ import {
   starterStats,
   STAT_IDS,
   TEMPLATES,
+  overallXp,
   type Activity,
   type GameState,
+  type Goal,
   type Habit,
   type Millis,
   type Stat,
@@ -54,7 +56,7 @@ const oneMinute = (habit: Habit, occurredAt: Millis) =>
 // Read and Run were created the Sunday before Week 1, and that creation week is already evaluated.
 function game(state: Partial<GameState>): GameState {
   const evaluated = { id: 'week-0', updatedAt: WEEK_1, week: '2026-11-23', habits: [], xpLost: {}, levelChanges: [] };
-  return { stats: withXp({}), habits: [], activities: [], weeks: [evaluated], ...state };
+  return { stats: withXp({}), habits: [], activities: [], weeks: [evaluated], goals: [], rewards: [], ...state };
 }
 
 const xpOf = (stats: Stat[]) => Object.fromEntries(stats.map((s) => [s.id, s.xp]));
@@ -317,5 +319,78 @@ describe('a change made after the week ended does not rewrite it (the store eval
     expect(due.weeks[0].habits.map((h) => h.habitId)).toEqual(['h-run']);
     expect(xpOf(due.stats)).toEqual({ [STAT_IDS.fitness]: 486 });
     expect(evaluateWeeks(archived, { now: at(7, 9), newId }).weeks).toEqual([]);
+  });
+});
+
+describe('Goals and Misses', () => {
+  // A standalone Goal's 30-minute guitar session: Creativity XP and a Goal bonus, but no Habit.
+  const guitar = (occurredAt: Millis, goalBonusXp = 6): Activity => ({
+    id: `g-${occurredAt}`,
+    updatedAt: occurredAt,
+    habitId: null,
+    goalId: 'g-guitar',
+    amount: 30,
+    occurredAt,
+    xp: { [STAT_IDS.creativity]: 30 },
+    goalBonusXp,
+  });
+  const finished5k: Goal = {
+    id: 'g-5k',
+    updatedAt: WEEK_1 - 1,
+    name: 'Sign up for a 5k',
+    measure: 'action',
+    targetMinutes: null,
+    deadline: null,
+    habitId: null,
+    stats: [{ statId: STAT_IDS.fitness, percent: 100 }],
+    createdAt: WEEK_1 - 1,
+    finishedAt: WEEK_1 - 1,
+    removed: false,
+    completionBonusXp: 450,
+  };
+
+  test("an Activity without a Habit never counts toward any Habit's Weekly target or Misses", () => {
+    const activities = [done(run, at(1, 7)), guitar(at(2, 7)), guitar(at(3, 7)), guitar(at(4, 7))];
+
+    const { weeks } = evaluateWeeks(game({ stats: withXp({ fitness: 500 }), habits: [run], activities }), {
+      now: at(7, 9),
+      newId,
+    });
+
+    expect(weeks[0].habits).toEqual([
+      expect.objectContaining({ habitId: 'h-run', daysDone: 1, misses: 2, charged: 1 }),
+    ]);
+  });
+
+  test('a Miss lowers Stat XP but never Goal bonus XP, and the overall Level can still drop', () => {
+    // Monday: 1003 Fitness + 250 Creativity + 500 bonus (450 completion, 50 from an earlier session) = 1753, Level 8.
+    // A 1-minute Run → 1754; the Miss charges 7 Fitness → 1747, Level 7. The 500 bonus stays.
+    const state = game({
+      stats: withXp({ fitness: 1004, creativity: 250 }),
+      habits: [run],
+      activities: [guitar(WEEK_1 - 2, 50), oneMinute(run, at(2, 7))],
+      goals: [finished5k],
+    });
+
+    const { weeks, stats } = evaluateWeeks(state, { now: at(7, 9), newId });
+    const after = { ...state, stats: state.stats.map((s) => stats.find((c) => c.id === s.id) ?? s) };
+
+    expect(xpOf(stats)).toEqual({ [STAT_IDS.fitness]: 997 });
+    expect(overallXp(after)).toBe(1747);
+    expect(weeks[0].levelChanges).toEqual([
+      { statId: STAT_IDS.fitness, from: 6, to: 5 },
+      { statId: null, from: 8, to: 7 },
+    ]);
+  });
+
+  test("Goal bonus XP earned during the week shows in the summary's overall Level change", () => {
+    // Monday 60 Creativity (Level 1); a session during the week: +30 → 90 and +10 bonus → overall 100, Level 2.
+    // Read (1×/week, not done) only has a forgiven Miss.
+    const state = game({ stats: withXp({ creativity: 90 }), habits: [{ ...read, weeklyTarget: 1 }], activities: [guitar(at(2, 7), 10)] });
+
+    const { weeks, stats } = evaluateWeeks(state, { now: at(7, 9), newId });
+
+    expect(stats).toEqual([]);
+    expect(weeks[0].levelChanges).toContainEqual({ statId: null, from: 1, to: 2 });
   });
 });

@@ -8,10 +8,11 @@ import { loadState, replaceAll, saveChanges } from './db';
 
 type Changes = Partial<GameState>;
 
-/** What a save wrote, and the state it was applied to (after any week evaluation), e.g. for Level-up messages. */
+/** What a save wrote, the state it was applied to (after any week evaluation) and the state after, e.g. for Level-up messages. */
 export interface Saved {
   before: GameState;
   changes: Changes;
+  after: GameState;
 }
 
 interface Game {
@@ -75,7 +76,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         await saveChanges(db, withChanges<Changes>(due, changes));
         latest.current = withChanges(before, changes);
         setState(latest.current);
-        return { before, changes };
+        return { before, changes, after: latest.current };
       }),
     [db, enqueue],
   );
