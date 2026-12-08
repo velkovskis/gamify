@@ -6,6 +6,8 @@ import {
   STAT_IDS,
   TEMPLATES,
   TIMER_BONUS_XP,
+  trimmedMinutes,
+  isLoggableAmount,
   type Habit,
 } from '.';
 
@@ -92,5 +94,24 @@ describe('unit conversion', () => {
     });
 
     expect(activity).toMatchObject({ amount: 1, xp: { [STAT_IDS.knowledge]: 2 } });
+  });
+});
+
+describe('an Activity needs some effort', () => {
+  test.each([0, -5, NaN])('amount %p is refused, timed or not', (amount) => {
+    expect(isLoggableAmount(amount)).toBe(false);
+    expect(() => logActivity(read, stats, { id: 'a1', amount, occurredAt: NOW, now: NOW, timed: true })).toThrow(RangeError);
+    expect(() => logActivity(read, stats, { id: 'a1', amount, occurredAt: NOW, now: NOW })).toThrow(RangeError);
+  });
+
+  test('a timer stopped before one minute has nothing to save, so no bonus for 0 minutes', () => {
+    expect(trimmedMinutes(0, NOW, NOW + 59_000)).toBe(0);
+    expect(isLoggableAmount(trimmedMinutes(0, NOW, NOW + 59_000))).toBe(false);
+  });
+
+  test('trimming can shorten a timed session but never lengthen it', () => {
+    const startedAt = NOW - 40 * 60_000;
+    expect(trimmedMinutes(25, startedAt, NOW)).toBe(25);
+    expect(trimmedMinutes(90, startedAt, NOW)).toBe(40);
   });
 });

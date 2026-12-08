@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { timedMinutes, type Habit } from '../core';
+import { isLoggableAmount, timedMinutes, trimmedMinutes, type Habit } from '../core';
 
 interface Props {
   habit: Habit;
@@ -21,9 +21,10 @@ interface Props {
   onPastEntries(): void;
 }
 
-function wholeNumber(text: string): number | null {
+/** The typed amount when the core would accept it, else null. */
+function loggable(text: string): number | null {
   const n = Number(text);
-  return text.trim() !== '' && Number.isInteger(n) && n >= 0 ? n : null;
+  return text.trim() !== '' && isLoggableAmount(n) ? n : null;
 }
 
 /** One Habit on Today: timer for minutes, a number for pages/reps, one tap for "done". */
@@ -40,7 +41,7 @@ export function HabitCard({
 }: Props) {
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const [amountText, setAmountText] = useState('');
-  const amount = wholeNumber(amountText);
+  const amount = loggable(amountText);
   const unitLabel = habit.unit === 'minutes' ? 'min' : habit.unit;
 
   const minimum = (
@@ -79,7 +80,7 @@ export function HabitCard({
 
     if (startedAt !== null && stoppedAt !== null) {
       const measured = timedMinutes(startedAt, stoppedAt);
-      const trimmed = amount === null ? null : Math.min(amount, measured);
+      const trimmed = amount === null ? null : trimmedMinutes(amount, startedAt, stoppedAt);
       const reset = () => {
         setStoppedAt(null);
         setAmountText('');
@@ -90,7 +91,7 @@ export function HabitCard({
           <TextInput style={styles.input} keyboardType="number-pad" value={amountText} onChangeText={setAmountText} />
           <Button
             title={`Save ${trimmed ?? '–'} min`}
-            disabled={trimmed === null}
+            disabled={!isLoggableAmount(trimmed ?? 0)}
             onPress={() => {
               onLog(trimmed!, startedAt);
               reset();

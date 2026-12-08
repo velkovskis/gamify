@@ -11,6 +11,7 @@ import {
   deleteActivity,
   editActivity,
   inBackfillWindow,
+  isLoggableAmount,
   logPastActivity,
   needsLongSessionConfirmation,
   type Activity,
@@ -37,7 +38,7 @@ export default function ActivityScreen() {
   const done = habit.unit === 'done';
   const unitLabel = habit.unit === 'minutes' ? 'min' : habit.unit;
   const parsed = Number(amountText);
-  const amount = done ? 1 : amountText.trim() && Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  const amount = done ? 1 : amountText.trim() && isLoggableAmount(parsed) ? parsed : null;
   const recent = state.activities
     .filter((a) => a.habitId === habit.id && inBackfillWindow(a.occurredAt, now))
     .sort((a, b) => b.occurredAt - a.occurredAt);
