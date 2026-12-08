@@ -17,7 +17,7 @@ How a **Habit** is done, which also fixes its **XP**: **Timed** or **Action**. C
 _Avoid_: Unit, type, mode
 
 **Timed**:
-A **Measure**: the Habit is done for some minutes, with the timer or entered by hand. One **XP** per minute, plus a small bonus for starting the timer.
+A **Measure**: the Habit is done for some minutes, timed with the timer. One **XP** per minute, plus a small bonus for starting the timer.
 _Avoid_: Duration, minutes habit
 
 **Action**:
