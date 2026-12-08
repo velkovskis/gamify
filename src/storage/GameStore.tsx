@@ -8,8 +8,8 @@ import { loadState, saveChanges } from './db';
 
 interface Game {
   state: GameState;
-  /** Persists the changed records, then updates in-memory state. */
-  save(changes: Partial<GameState>): Promise<void>;
+  /** Persists the changed records and deletes the `removed` ones in one transaction, then updates in-memory state. */
+  save(changes: Partial<GameState>, removed?: Partial<GameState>): Promise<void>;
 }
 
 const GameContext = createContext<Game | null>(null);
@@ -31,13 +31,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [db]);
 
   const save = useCallback(
-    async (changes: Partial<GameState>) => {
-      await saveChanges(db, changes);
+    async (changes: Partial<GameState>, removed: Partial<GameState> = {}) => {
+      await saveChanges(db, changes, removed);
       setState((prev) => {
         if (!prev) return prev;
         const next = { ...prev };
         for (const key of Object.keys(changes) as (keyof GameState)[]) {
-          next[key] = upsertById<Entity>(prev[key], changes[key]!) as never;
+          next[key] = upsertById<Entity>(next[key], changes[key]!) as never;
+        }
+        for (const key of Object.keys(removed) as (keyof GameState)[]) {
+          const gone = new Set(removed[key]!.map((r) => r.id));
+          next[key] = (next[key] as Entity[]).filter((r) => !gone.has(r.id)) as never;
         }
         return next;
       });

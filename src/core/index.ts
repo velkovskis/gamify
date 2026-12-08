@@ -9,3 +9,4 @@ export * from './week';
 export * from './misses';
 export * from './habit';
 export * from './reminders';
+export * from './backfill';
