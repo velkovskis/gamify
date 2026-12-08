@@ -9,7 +9,7 @@ export interface Entity {
   updatedAt: Millis;
 }
 
-/** How a Habit is done: `timed` in minutes (timer or entered), `action` as one tap "Done". Its XP follows from this. */
+/** How a Habit or Goal is done: `timed` in minutes (with the timer), `action` as one tap "Done". Its XP follows from this. */
 export type Measure = 'timed' | 'action';
 
 /** One slice of a Habit's XP going to a Stat. A Habit's shares add up to 100. */
@@ -41,9 +41,13 @@ export interface Habit extends Entity {
   templateId: string | null;
 }
 
+/** Tied to a Habit, a standalone Goal, or a linked Habit and its Goal together: at least one of `habitId`/`goalId` is set. */
 export interface Activity extends Entity {
-  habitId: string;
-  /** Minutes for a Timed Habit, 1 for an Action. */
+  /** null for a standalone Goal's Activity: it never counts toward any Habit's Weekly target or Misses. */
+  habitId: string | null;
+  /** The Goal it moved forward, or null. */
+  goalId: string | null;
+  /** Minutes for Timed, 1 for an Action. */
   amount: number;
   /** When the effort happened (timer start, or the moment "Done" was tapped). */
   occurredAt: Millis;
@@ -51,6 +55,42 @@ export interface Activity extends Entity {
   timed?: boolean;
   /** XP this Activity earned, per Stat. */
   xp: XpByStat;
+  /** Whole bonus XP it earned toward the overall Level for moving a Goal (0 without a Goal). Never lost to Misses. */
+  goalBonusXp: number;
+}
+
+/** A one-off target with a finish line. Never missed; finished Goals are immutable. */
+export interface Goal extends Entity {
+  name: string;
+  /** Fixed at creation. */
+  measure: Measure;
+  /** Timed only (entered in hours on screen); null for Action. */
+  targetMinutes: number | null;
+  /** Optional local date "YYYY-MM-DD" (`dateKey`). */
+  deadline: string | null;
+  /** The Timed Habit feeding it, or null when standalone. */
+  habitId: string | null;
+  /** Standalone only: 1–2 Stats split evenly, like Habits. Empty while linked (XP goes through the Habit). */
+  stats: StatShare[];
+  createdAt: Millis;
+  /** null while open. */
+  finishedAt: Millis | null;
+  removed: boolean;
+  /** The one-time completion bonus XP it awarded; 0 until finished. */
+  completionBonusXp: number;
+}
+
+/** A real-life treat tied to a Level. Locked (unlockedAt null) → Unlocked → Taken (takenAt set, final). */
+export interface Reward extends Entity {
+  name: string;
+  /** The Stat whose Level unlocks it; null = the overall Level (as in LevelChange). */
+  statId: string | null;
+  /** Whole Level ≥ 2. */
+  level: number;
+  createdAt: Millis;
+  /** Set once when its Level is first reached, never cleared. */
+  unlockedAt: Millis | null;
+  takenAt: Millis | null;
 }
 
 /** One Habit's result in an evaluated week. */
@@ -86,4 +126,6 @@ export interface GameState {
   habits: Habit[];
   activities: Activity[];
   weeks: EvaluatedWeek[];
+  goals: Goal[];
+  rewards: Reward[];
 }

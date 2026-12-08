@@ -20,12 +20,17 @@ import {
 import { useGame } from '../../storage/GameStore';
 import { loadTimer, saveTimer, type RunningTimer } from '../../storage/timer';
 
-export default function TodayScreen() {
+export default function HabitsScreen() {
   const { state, save } = useGame();
   const [stored, setStored] = useState(loadTimer);
   const habits = state.habits.filter((h) => !h.archived);
-  // A timer left on a since-archived Habit must not block every Start.
-  const timer = stored && habits.some((h) => h.id === stored.habitId) ? stored : null;
+  // A timer left on a since-archived Habit or a finished/removed Goal must not block every Start.
+  const timer =
+    stored &&
+    (habits.some((h) => h.id === stored.habitId) ||
+      state.goals.some((g) => g.id === stored.goalId && !g.removed && g.finishedAt === null))
+      ? stored
+      : null;
   const now = Date.now();
   const pendingWeeks = unseenWeeks(state.weeks).length;
   useEffect(() => {

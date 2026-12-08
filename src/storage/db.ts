@@ -1,6 +1,13 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { starterStats, upgradeHabitRecord, upgradeWeekRecord, type Entity, type GameState } from '../core';
+import {
+  starterStats,
+  upgradeActivityRecord,
+  upgradeHabitRecord,
+  upgradeWeekRecord,
+  type Entity,
+  type GameState,
+} from '../core';
 
 export const DB_NAME = 'gamify.db';
 
@@ -42,6 +49,14 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       await db.execAsync('PRAGMA user_version = 4');
     });
   }
+  if (version < 5) {
+    // v2: Goals and Rewards get their own tables; Activities gain a Goal reference and Goal bonus XP (none so far).
+    await db.withTransactionAsync(async () => {
+      for (const table of ['goals', 'rewards'] as const) await createTable(db, table);
+      await upsert(db, 'activities', (await loadAll<Parameters<typeof upgradeActivityRecord>[0]>(db, 'activities')).map(upgradeActivityRecord));
+      await db.execAsync('PRAGMA user_version = 5');
+    });
+  }
 }
 
 async function upsert(db: SQLiteDatabase, table: Table, records: Entity[]): Promise<void> {
@@ -68,6 +83,8 @@ export async function loadState(db: SQLiteDatabase): Promise<GameState> {
     habits: (await loadAll<Parameters<typeof upgradeHabitRecord>[0]>(db, 'habits')).map(upgradeHabitRecord),
     activities: await loadAll(db, 'activities'),
     weeks: await loadAll(db, 'weeks'),
+    goals: await loadAll(db, 'goals'),
+    rewards: await loadAll(db, 'rewards'),
   };
 }
 

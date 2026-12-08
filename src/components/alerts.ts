@@ -4,8 +4,8 @@ import { levelChanges, LONG_SESSION_MINUTES, needsLongSessionConfirmation, statN
 import type { Saved } from '../storage/GameStore';
 
 /** The Level-up moment: call right after a save that earned XP. A plain Alert, popping over the XP-earned screen. */
-export function celebrateLevelUps({ before, changes }: Saved) {
-  const ups = levelChanges(before.stats, changes.stats ?? []).filter((c) => c.to > c.from);
+export function celebrateLevelUps({ before, after }: Saved) {
+  const ups = levelChanges(before, after).filter((c) => c.to > c.from);
   if (!ups.length) return;
   Alert.alert('Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n'));
 }
@@ -25,9 +25,9 @@ export function warnFewerHabits(habitName: string) {
   Alert.alert(`${habitName} added`, 'Starting with fewer Habits makes them stick.');
 }
 
-/** "Remove" = archive: the Habit leaves Today and stops counting Misses; its XP stays. Runs `remove` after a confirm. */
+/** "Remove" = archive: the Habit leaves the Habits tab and stops counting Misses; its XP stays. Runs `remove` after a confirm. */
 export function confirmRemoveHabit(habitName: string, remove: () => void) {
-  Alert.alert(`Remove ${habitName}?`, 'It leaves Today and stops counting Misses. The XP it earned stays on your Stats.', [
+  Alert.alert(`Remove ${habitName}?`, 'It leaves Habits and stops counting Misses. The XP it earned stays on your Stats.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Remove', style: 'destructive', onPress: remove },
   ]);

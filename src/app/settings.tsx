@@ -71,7 +71,8 @@ export default function SettingsScreen() {
 
 function summary(s: GameState): string {
   const active = s.habits.filter((h) => !h.archived).length;
-  return `The backup has ${active} Habits, ${s.stats.length} Stats and ${s.activities.length} Activities.`;
+  const goals = s.goals.filter((g) => !g.removed).length;
+  return `The backup has ${active} Habits, ${goals} Goals, ${s.rewards.length} Rewards, ${s.stats.length} Stats and ${s.activities.length} Activities.`;
 }
 
 const styles = StyleSheet.create({

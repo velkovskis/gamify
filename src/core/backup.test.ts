@@ -5,8 +5,12 @@ import {
   importBackup,
   logActivity,
   starterStats,
+  STAT_IDS,
   TEMPLATES,
+  type Activity,
   type GameState,
+  type Goal,
+  type Reward,
 } from '.';
 
 const MON = new Date(2026, 10, 30, 9).getTime();
@@ -17,18 +21,91 @@ const before: GameState = {
   habits: [read, { ...read, id: 'h-old', name: 'Old', archived: true, reminderTime: '07:30' }],
   activities: [logged.activity],
   weeks: [],
+  goals: [],
+  rewards: [],
 };
-// Two weeks later the completed weeks are evaluated with Misses, so every table holds records; the Monday summary has shown the first.
-const state: GameState = (() => {
+// Two weeks later the completed weeks are evaluated with Misses; the Monday summary has shown the first.
+const v1State: GameState = (() => {
   let n = 0;
   const evaluated = evaluateWeeks(before, { now: MON + 14 * 864e5, newId: () => `w-${++n}` });
   const weeks = evaluated.weeks.map((w, i) => ({ ...w, seenAt: i === 0 ? MON + 7 * 864e5 : null }));
   return { ...before, stats: before.stats.map((s) => evaluated.stats.find((c) => c.id === s.id) ?? s), weeks };
 })();
 
-test('Export → Import round trip returns identical state', () => {
+const guitar: Goal = {
+  id: 'g-guitar',
+  updatedAt: MON,
+  name: 'Play guitar 50 hours',
+  measure: 'timed',
+  targetMinutes: 3000,
+  deadline: '2027-03-01',
+  habitId: null,
+  stats: [{ statId: STAT_IDS.creativity, percent: 100 }],
+  createdAt: MON,
+  finishedAt: null,
+  removed: false,
+  completionBonusXp: 0,
+};
+const goals: Goal[] = [
+  guitar,
+  { ...guitar, id: 'g-read', name: 'Read 20 hours', targetMinutes: 1200, deadline: null, habitId: 'h-read', stats: [] },
+  {
+    ...guitar,
+    id: 'g-5k',
+    name: 'Sign up for a 5k',
+    measure: 'action',
+    targetMinutes: null,
+    deadline: null,
+    stats: [{ statId: STAT_IDS.fitness, percent: 100 }],
+    finishedAt: MON + 864e5,
+    removed: true,
+    completionBonusXp: 50,
+  },
+];
+// A standalone Goal's timer session: no Habit.
+const guitarSession: Activity = {
+  id: 'a-guitar',
+  updatedAt: MON,
+  habitId: null,
+  goalId: 'g-guitar',
+  amount: 30,
+  occurredAt: MON,
+  timed: true,
+  xp: { [STAT_IDS.creativity]: 35 },
+  goalBonusXp: 7,
+};
+const rewards: Reward[] = [
+  {
+    id: 'r-shoes',
+    updatedAt: MON,
+    name: 'New running shoes',
+    statId: STAT_IDS.fitness,
+    level: 5,
+    createdAt: MON,
+    unlockedAt: null,
+    takenAt: null,
+  },
+  { id: 'r-dinner', updatedAt: MON, name: 'Dinner out', statId: null, level: 2, createdAt: MON, unlockedAt: MON, takenAt: MON + 864e5 },
+];
+const state: GameState = { ...v1State, activities: [...v1State.activities, guitarSession], goals, rewards };
+
+test('Export → Import round trip with Goals and Rewards returns identical state', () => {
   expect(state.weeks.map((w) => w.seenAt)).toEqual([MON + 7 * 864e5, null]);
   expect(importBackup(exportBackup(state, { now: MON }))).toEqual({ ok: true, state });
+});
+
+test('Export writes backup version 2 with Goals and Rewards, even when there are none', () => {
+  const file = JSON.parse(exportBackup(v1State, { now: MON }));
+
+  expect(file).toMatchObject({ app: 'gamify', version: 2, data: { goals: [], rewards: [] } });
+});
+
+test('a version 1 backup imports with no Goals and no Rewards, its Activities without a Goal', () => {
+  const { goals: _, rewards: __, ...data } = structuredClone(v1State);
+  const activities = data.activities.map(({ goalId: _, goalBonusXp: __, ...a }) => a);
+  const v1 = JSON.stringify({ app: 'gamify', version: 1, exportedAt: MON, data: { ...data, activities } });
+
+  expect(importBackup(v1)).toEqual({ ok: true, state: v1State });
 });
 
 describe('Import rejects files that are not a usable backup', () => {
@@ -52,7 +129,7 @@ describe('Import rejects files that are not a usable backup', () => {
   });
 
   test('a backup from a newer app version', () => {
-    const newer = { ...JSON.parse(file), version: 2 };
+    const newer = { ...JSON.parse(file), version: 3 };
     expect(rejected(JSON.stringify(newer))).toMatch(/newer version/i);
   });
 
@@ -97,6 +174,46 @@ describe('Import checks every field of every record and refuses the whole file o
     ['Activity amount 0', 'activities', (a) => ({ ...a, amount: 0 })],
     ['Activity XP as text', 'activities', (a) => ({ ...a, xp: { [Object.keys(a.xp)[0]]: '5' } })],
     ['timed as text', 'activities', (a) => ({ ...a, timed: 'yes' })],
+    ['Activity of an unknown Goal', 'activities', (a) => ({ ...a, goalId: 'nope' })],
+    ['Activity without a Goal reference', 'activities', ({ goalId: _, ...a }) => a],
+    ['Activity of neither a Habit nor a Goal', 'activities', (a) => ({ ...a, habitId: null, goalId: null })],
+    ['Goal bonus XP not whole', 'activities', (a) => ({ ...a, goalBonusXp: 1.5 })],
+    ['Goal bonus XP missing', 'activities', ({ goalBonusXp: _, ...a }) => a],
+    ['Goal without a name', 'goals', (g) => ({ ...g, name: ' ' })],
+    ['Goal with an unknown Measure', 'goals', (g) => ({ ...g, measure: 'pages' })],
+    ['Timed Goal with target 0', 'goals', (g) => ({ ...g, targetMinutes: 0 })],
+    ['Timed Goal without a target', 'goals', (g) => ({ ...g, targetMinutes: null })],
+    ['Action Goal with a target', 'goals', (g) => ({ ...g, measure: 'action', targetMinutes: 60 })],
+    ['deadline not a date', 'goals', (g) => ({ ...g, deadline: 'March' })],
+    ['Goal linked to an unknown Habit', 'goals', (g) => ({ ...g, habitId: 'nope', stats: [] })],
+    ['Action Goal linked to a Habit', 'goals', (g) => ({ ...g, measure: 'action', targetMinutes: null, habitId: 'h-read', stats: [] })],
+    ['standalone Goal without Stats', 'goals', (g) => ({ ...g, stats: [] })],
+    [
+      'standalone Goal with three Stats',
+      'goals',
+      (g) => ({
+        ...g,
+        stats: [
+          { statId: STAT_IDS.fitness, percent: 34 },
+          { statId: STAT_IDS.social, percent: 33 },
+          { statId: STAT_IDS.knowledge, percent: 33 },
+        ],
+      }),
+    ],
+    ['Goal share of an unknown Stat', 'goals', (g) => ({ ...g, stats: [{ statId: 'nope', percent: 100 }] })],
+    ['Goal shares adding up to 90', 'goals', (g) => ({ ...g, stats: [{ ...g.stats[0], percent: 90 }] })],
+    ['linked Goal with its own Stats', 'goals', (g) => ({ ...g, habitId: 'h-read' })],
+    ['Goal without createdAt', 'goals', ({ createdAt: _, ...g }) => g],
+    ['finishedAt as text', 'goals', (g) => ({ ...g, finishedAt: 'today' })],
+    ['removed as text', 'goals', (g) => ({ ...g, removed: 'no' })],
+    ['negative completion bonus', 'goals', (g) => ({ ...g, completionBonusXp: -5 })],
+    ['Reward without a name', 'rewards', (r) => ({ ...r, name: '' })],
+    ['Reward for an unknown Stat', 'rewards', (r) => ({ ...r, statId: 'nope' })],
+    ['Reward at Level 1', 'rewards', (r) => ({ ...r, level: 1 })],
+    ['Reward at Level 2.5', 'rewards', (r) => ({ ...r, level: 2.5 })],
+    ['Reward without createdAt', 'rewards', ({ createdAt: _, ...r }) => r],
+    ['unlockedAt as text', 'rewards', (r) => ({ ...r, unlockedAt: 'yes' })],
+    ['Taken but never unlocked', 'rewards', (r) => ({ ...r, takenAt: MON })],
     ['week without Habits', 'weeks', ({ habits: _, ...w }) => w],
     ['week not a date', 'weeks', (w) => ({ ...w, week: 'monday' })],
     ['seenAt as text', 'weeks', (w) => ({ ...w, seenAt: 'yesterday' })],
