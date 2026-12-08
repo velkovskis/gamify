@@ -1,0 +1,72 @@
+import { File, Paths } from 'expo-file-system';
+import { Stack } from 'expo-router';
+import { shareAsync } from 'expo-sharing';
+import { Alert, Button, ScrollView, StyleSheet, Text } from 'react-native';
+
+import { exportBackup, importBackup, type GameState } from '../core';
+import { useGame } from '../storage/GameStore';
+
+/** Export all data to one file through the share dialog; Import a file after confirmation (replaces everything). */
+export default function SettingsScreen() {
+  const { state, replace } = useGame();
+
+  async function exportData() {
+    try {
+      const now = Date.now();
+      const file = new File(Paths.cache, `gamify-backup-${new Date(now).toISOString().slice(0, 10)}.json`);
+      await file.write(exportBackup(state, { now }));
+      await shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your gamify backup' });
+    } catch (e) {
+      Alert.alert('Export failed', String(e));
+    }
+  }
+
+  async function importData() {
+    let text: string;
+    try {
+      const picked = await File.pickFileAsync();
+      if (picked.canceled) return;
+      text = await picked.result.text();
+    } catch (e) {
+      Alert.alert('Could not read the file', String(e));
+      return;
+    }
+    const result = importBackup(text);
+    if (!result.ok) {
+      Alert.alert('Import failed', `${result.error}\n\nYour data was not changed.`);
+      return;
+    }
+    Alert.alert('Replace all your data?', `${summary(result.state)}\n\nEverything currently in the app is replaced. This can't be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Replace',
+        style: 'destructive',
+        onPress: () =>
+          replace(result.state).then(
+            () => Alert.alert('Backup imported'),
+            (e) => Alert.alert('Import failed', `${String(e)}\n\nYour data was not changed.`),
+          ),
+      },
+    ]);
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.screen}>
+      <Stack.Screen options={{ headerShown: true, title: 'Settings' }} />
+      <Text style={styles.label}>Backup</Text>
+      <Text>Your data lives only on this phone. Export it to Drive or email to keep it safe.</Text>
+      <Button title="Export data" onPress={exportData} />
+      <Button title="Import backup" onPress={importData} />
+    </ScrollView>
+  );
+}
+
+function summary(s: GameState): string {
+  const active = s.habits.filter((h) => !h.archived).length;
+  return `The backup has ${active} Habits, ${s.stats.length} Stats and ${s.activities.length} Activities.`;
+}
+
+const styles = StyleSheet.create({
+  screen: { padding: 16, gap: 12 },
+  label: { fontSize: 16, fontWeight: '600' },
+});

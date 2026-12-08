@@ -67,3 +67,13 @@ export async function saveChanges(db: SQLiteDatabase, changes: Partial<GameState
     }
   });
 }
+
+/** Import: swaps every table's contents for `state` in one transaction (all or nothing). */
+export async function replaceAll(db: SQLiteDatabase, state: GameState): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const [table, records] of Object.entries(state)) {
+      await db.execAsync(`DELETE FROM ${table}`);
+      await upsert(db, table as Table, records);
+    }
+  });
+}

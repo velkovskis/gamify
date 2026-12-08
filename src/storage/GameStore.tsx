@@ -4,12 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState } from 'react-native';
 
 import { evaluateWeeks, type Entity, type GameState } from '../core';
-import { loadState, saveChanges } from './db';
+import { loadState, replaceAll, saveChanges } from './db';
 
 interface Game {
   state: GameState;
   /** Persists the changed records, then updates in-memory state. */
   save(changes: Partial<GameState>): Promise<void>;
+  /** Import: replaces all stored data with `state` in one transaction. */
+  replace(state: GameState): Promise<void>;
 }
 
 const GameContext = createContext<Game | null>(null);
@@ -45,6 +47,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [db],
   );
 
+  const replace = useCallback(
+    async (next: GameState) => {
+      await replaceAll(db, next);
+      setState(next);
+    },
+    [db],
+  );
+
   // Weeks are evaluated lazily, no background job: on app open, on return to the foreground, and after any save
   // (so a week ending while the app stays open is caught too). Saved weeks make the next run a no-op.
   const evaluating = useRef(false);
@@ -63,7 +73,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [state, save]);
 
   if (!state) return null;
-  return <GameContext.Provider value={{ state, save }}>{children}</GameContext.Provider>;
+  return <GameContext.Provider value={{ state, save, replace }}>{children}</GameContext.Provider>;
 }
 
 export function useGame(): Game {
