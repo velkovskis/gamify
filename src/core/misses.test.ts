@@ -306,3 +306,16 @@ describe('the Monday summary shows Levels gained and lost over the week', () => 
     ]);
   });
 });
+
+describe('a change made after the week ended does not rewrite it (the store evaluates before every save)', () => {
+  test('archiving Run on Monday still charges last week, because the week is evaluated before the archive is applied', () => {
+    const state = game({ stats: withXp({ fitness: 500 }), habits: [run] });
+
+    const due = evaluateWeeks(state, { now: at(7, 9), newId });
+    const archived = { ...state, weeks: [...state.weeks, ...due.weeks], habits: [{ ...run, archived: true }] };
+
+    expect(due.weeks[0].habits.map((h) => h.habitId)).toEqual(['h-run']);
+    expect(xpOf(due.stats)).toEqual({ [STAT_IDS.fitness]: 486 });
+    expect(evaluateWeeks(archived, { now: at(7, 9), newId }).weeks).toEqual([]);
+  });
+});
