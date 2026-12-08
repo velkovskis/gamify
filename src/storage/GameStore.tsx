@@ -17,12 +17,12 @@ export interface Saved {
 interface Game {
   state: GameState;
   /**
-   * Evaluates any week that just ended, then saves `update` and deletes the `removed` records, all in one transaction,
+   * Evaluates any week that just ended, then saves `update`, all in one transaction,
    * then updates in-memory state. Saves run one at a time. Pass `update` as a function of the latest state whenever
    * it depends on Stat XP or other records, so a stale screen (e.g. an Alert callback) can't overwrite newer XP.
    * Errors thrown by `update` (e.g. the core's RangeError) reject the save and nothing is written.
    */
-  save(update: Changes | ((state: GameState) => Changes), removed?: Changes): Promise<Saved>;
+  save(update: Changes | ((state: GameState) => Changes)): Promise<Saved>;
   /** Import: replaces all stored data with `state` in one transaction. */
   replace(state: GameState): Promise<void>;
 }
@@ -36,14 +36,10 @@ function upsertById<T extends Entity>(list: T[], changed: T[]): T[] {
   return [...merged, ...changed.filter((r) => !known.has(r.id))];
 }
 
-function withChanges<T extends Changes>(state: T, changes: Changes, removed: Changes = {}): T {
+function withChanges<T extends Changes>(state: T, changes: Changes): T {
   const next = { ...state };
   for (const key of Object.keys(changes) as (keyof GameState)[]) {
     next[key] = upsertById<Entity>(next[key] ?? [], changes[key]!) as never;
-  }
-  for (const key of Object.keys(removed) as (keyof GameState)[]) {
-    const gone = new Set(removed[key]!.map((r) => r.id));
-    next[key] = (next[key] as Entity[]).filter((r) => !gone.has(r.id)) as never;
   }
   return next;
 }
@@ -70,14 +66,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const save = useCallback(
-    (update: Changes | ((state: GameState) => Changes), removed: Changes = {}) =>
+    (update: Changes | ((state: GameState) => Changes)) =>
       enqueue(async () => {
         // Weeks that ended are charged first, so the change lands on top of the charge and can't rewrite last week.
         const due = evaluateWeeks(latest.current!, { now: Date.now(), newId: randomUUID });
         const before = withChanges(latest.current!, due);
         const changes = typeof update === 'function' ? update(before) : update;
-        await saveChanges(db, withChanges<Changes>(due, changes), removed);
-        latest.current = withChanges(before, changes, removed);
+        await saveChanges(db, withChanges<Changes>(due, changes));
+        latest.current = withChanges(before, changes);
         setState(latest.current);
         return { before, changes };
       }),

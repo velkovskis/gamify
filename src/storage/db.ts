@@ -71,18 +71,11 @@ export async function loadState(db: SQLiteDatabase): Promise<GameState> {
   };
 }
 
-/** Inserts or updates every given record, and deletes every `removed` one by id, in one transaction. */
-export async function saveChanges(
-  db: SQLiteDatabase,
-  changes: Partial<GameState>,
-  removed: Partial<GameState> = {},
-): Promise<void> {
+/** Inserts or updates every given record in one transaction. */
+export async function saveChanges(db: SQLiteDatabase, changes: Partial<GameState>): Promise<void> {
   await db.withTransactionAsync(async () => {
     for (const [table, records] of Object.entries(changes)) {
       await upsert(db, table as Table, records);
-    }
-    for (const [table, records] of Object.entries(removed)) {
-      for (const r of records) await db.runAsync(`DELETE FROM ${table} WHERE id = ?`, r.id);
     }
   });
 }

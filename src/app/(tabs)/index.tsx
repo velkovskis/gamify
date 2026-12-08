@@ -86,7 +86,6 @@ export default function TodayScreen() {
           onDiscard={() => setTimer(null)}
           onLog={(amount, startedAt) => onLog(habit, amount, startedAt)}
           onEdit={() => router.push(`/habit?id=${habit.id}`)}
-          onPastActivities={() => router.push(`/activity?habitId=${habit.id}`)}
           onRemove={() => confirmRemoveHabit(habit.name, () => remove(habit))}
         />
       ))}

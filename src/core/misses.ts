@@ -1,7 +1,7 @@
 import { levelChanges } from './levels';
 import { applyXp, negateXp } from './stats';
 import type { Activity, EvaluatedWeek, GameState, Habit, HabitWeek, Millis, Stat, XpByStat } from './types';
-import { dateKey, daysDone, fromDateKey, weekStart } from './week';
+import { dateKey, daysDone, weekStart } from './week';
 import { splitXp, XP_PER } from './xp';
 
 /** Stat XP as it was at `t`: today's Stats minus what Activities from `t` on earned (Miss charges after `t` aren't applied yet). */
@@ -72,50 +72,6 @@ export function evaluateWeeks(
     });
     stats = after;
     for (const s of lost) changed.set(s.id, s);
-  }
-  return { weeks, stats: [...changed.values()] };
-}
-
-/**
- * After an Activity was added, edited or deleted (`state` already holds the result), re-counts the evaluated weeks
- * containing `days` and charges or refunds the difference in charged Misses, so each week stays evaluated once but
- * matches its Activities. A refund gives back at most what the week really took. The week's Level changes stay as
- * first shown.
- */
-export function reviseWeeks(state: GameState, days: Millis[], now: Millis): { weeks: EvaluatedWeek[]; stats: Stat[] } {
-  const keys = new Set(days.map((t) => dateKey(weekStart(t))));
-  const weeks: EvaluatedWeek[] = [];
-  const changed = new Map<string, Stat>();
-  let stats = state.stats;
-  for (const w of state.weeks) {
-    if (!keys.has(w.week)) continue;
-    const start = fromDateKey(w.week);
-    const refund: XpByStat = {};
-    const habits = w.habits.map((old) => {
-      const habit = state.habits.find((h) => h.id === old.habitId);
-      if (!habit) return old;
-      const next = habitWeek(habit, old.weeklyTarget, daysDone(habit.id, state.activities, start), habit.createdAt >= start);
-      // Same charge: keep what was charged even if the Habit's conversion changed since.
-      if (next.charged === old.charged) return { ...next, xpLost: old.xpLost };
-      for (const [id, xp] of Object.entries(old.xpLost)) refund[id] = (refund[id] ?? 0) + xp;
-      for (const [id, xp] of Object.entries(next.xpLost)) refund[id] = (refund[id] ?? 0) - xp;
-      return next;
-    });
-    if (habits.every((h, i) => h.daysDone === w.habits[i].daysDone)) continue;
-
-    const xpLost = { ...w.xpLost };
-    for (const [id, amount] of Object.entries(refund)) {
-      const stat = stats.find((s) => s.id === id);
-      if (!amount || !stat) continue;
-      const xp = Math.max(0, stat.xp + (amount > 0 ? Math.min(amount, xpLost[id] ?? 0) : amount));
-      xpLost[id] = (xpLost[id] ?? 0) - (xp - stat.xp);
-      if (!xpLost[id]) delete xpLost[id];
-      if (xp === stat.xp) continue;
-      const updated = { ...stat, xp, updatedAt: now };
-      stats = stats.map((s) => (s.id === id ? updated : s));
-      changed.set(id, updated);
-    }
-    weeks.push({ ...w, habits, xpLost, updatedAt: now });
   }
   return { weeks, stats: [...changed.values()] };
 }

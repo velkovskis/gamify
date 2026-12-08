@@ -19,8 +19,6 @@ interface Props {
   onEdit(): void;
   /** Removes (archives) the Habit, after a confirm. */
   onRemove(): void;
-  /** Opens manual logging for the last few days, where mistaken Activities can be fixed. */
-  onPastActivities(): void;
 }
 
 /** The typed amount when the core would accept it, else null. */
@@ -39,7 +37,6 @@ export function HabitCard({
   onDiscard,
   onLog,
   onEdit,
-  onPastActivities,
   onRemove,
 }: Props) {
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
@@ -108,7 +105,6 @@ export function HabitCard({
         {daysDone}/{habit.weeklyTarget} days this week
       </Text>
       {body()}
-      <Button title="Add or fix past Activities" color="#868e96" onPress={onPastActivities} />
       <Button title="Remove" color="#c92a2a" onPress={onRemove} />
     </View>
   );

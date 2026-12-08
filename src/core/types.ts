@@ -45,11 +45,11 @@ export interface Activity extends Entity {
   habitId: string;
   /** Minutes for a Timed Habit, 1 for an Action. */
   amount: number;
-  /** When the effort happened (timer start, or the chosen day for manual entries). */
+  /** When the effort happened (timer start, or the moment "Done" was tapped). */
   occurredAt: Millis;
-  /** True when logged with the timer (earned the start-timer bonus); an edit should keep the bonus. */
+  /** True when logged with the timer (earned the start-timer bonus). */
   timed?: boolean;
-  /** XP this Activity earned, per Stat; kept so edits/deletes can reverse it exactly. */
+  /** XP this Activity earned, per Stat. */
   xp: XpByStat;
 }
 
