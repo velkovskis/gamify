@@ -1,0 +1,42 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { deadlineLabel, type Goal } from '../core';
+import { TimerControls } from './TimerControls';
+
+interface Props {
+  goal: Goal;
+  /** Minutes logged toward it so far. */
+  progress: number;
+  now: number;
+  /** Start time of this Goal's running timer, or null. */
+  startedAt: number | null;
+  /** Another timer is running (one at a time). */
+  blocked: boolean;
+  onStart(): void;
+  onDiscard(): void;
+  onLog(amount: number, startedAt: number): void;
+}
+
+/** Minutes as hours for screens, to one decimal: 90 → "1.5". */
+export function hours(minutes: number): string {
+  return String(Math.round(minutes / 6) / 10);
+}
+
+/** One open Goal on the Goals tab: progress toward its target, the deadline countdown, and its own timer. */
+export function GoalCard({ goal, progress, now, startedAt, blocked, onStart, onDiscard, onLog }: Props) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.name}>{goal.name}</Text>
+      <Text>
+        {hours(progress)} / {hours(goal.targetMinutes!)} hours
+      </Text>
+      {goal.deadline && <Text>{deadlineLabel(goal.deadline, now)}</Text>}
+      <TimerControls startedAt={startedAt} blocked={blocked} onStart={onStart} onDiscard={onDiscard} onLog={onLog} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { padding: 16, gap: 8, borderRadius: 12, backgroundColor: '#f1f3f5' },
+  name: { fontSize: 18, fontWeight: '600' },
+});

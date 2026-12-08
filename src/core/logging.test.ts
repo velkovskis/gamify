@@ -13,18 +13,19 @@ import {
 
 const NOW = new Date(2026, 11, 8, 18, 30).getTime();
 const stats = starterStats(NOW - 1000);
+const game = { stats, activities: [], goals: [] };
 const read = habitFromTemplate(TEMPLATES.find((t) => t.id === 'read')!, { id: 'h-read', now: NOW });
 
 describe('the start-timer bonus', () => {
   test('a 20-minute timed Read session earns 20 XP plus the bonus', () => {
-    const { activity } = logActivity(read, stats, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW, timed: true });
+    const { activity } = logActivity(read, game, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW, timed: true });
 
     expect(TIMER_BONUS_XP).toBe(5);
     expect(activity.xp).toEqual({ [STAT_IDS.knowledge]: 25 });
   });
 
   test('the same 20 minutes logged without the timer earns no bonus', () => {
-    const { activity } = logActivity(read, stats, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW });
+    const { activity } = logActivity(read, game, { id: 'a1', amount: 20, occurredAt: NOW, now: NOW });
 
     expect(activity.xp).toEqual({ [STAT_IDS.knowledge]: 20 });
   });
@@ -38,7 +39,7 @@ describe('the start-timer bonus', () => {
       ],
     };
 
-    const { activity } = logActivity(run, stats, { id: 'a1', amount: 10, occurredAt: NOW, now: NOW, timed: true });
+    const { activity } = logActivity(run, game, { id: 'a1', amount: 10, occurredAt: NOW, now: NOW, timed: true });
 
     expect(activity.xp).toEqual({ [STAT_IDS.fitness]: 11, [STAT_IDS.wellbeing]: 4 });
   });
@@ -63,13 +64,13 @@ describe('XP follows from the Measure', () => {
       stats: [{ statId: STAT_IDS.social, percent: 100 }],
     };
 
-    const { activity } = logActivity(friend, stats, { id: 'a1', amount: 1, occurredAt: NOW, now: NOW });
+    const { activity } = logActivity(friend, game, { id: 'a1', amount: 1, occurredAt: NOW, now: NOW });
 
     expect(activity.xp).toEqual({ [STAT_IDS.social]: 15 });
   });
 
   test('a 5-minute Activity on a Timed Habit earns 5 XP (1 XP per minute)', () => {
-    const { activity } = logActivity(read, stats, { id: 'a1', amount: 5, occurredAt: NOW, now: NOW });
+    const { activity } = logActivity(read, game, { id: 'a1', amount: 5, occurredAt: NOW, now: NOW });
 
     expect(activity).toMatchObject({ amount: 5, xp: { [STAT_IDS.knowledge]: 5 } });
   });
@@ -78,8 +79,8 @@ describe('XP follows from the Measure', () => {
 describe('an Activity needs some effort', () => {
   test.each([0, -5, NaN])('amount %p is refused, timed or not', (amount) => {
     expect(isLoggableAmount(amount)).toBe(false);
-    expect(() => logActivity(read, stats, { id: 'a1', amount, occurredAt: NOW, now: NOW, timed: true })).toThrow(RangeError);
-    expect(() => logActivity(read, stats, { id: 'a1', amount, occurredAt: NOW, now: NOW })).toThrow(RangeError);
+    expect(() => logActivity(read, game, { id: 'a1', amount, occurredAt: NOW, now: NOW, timed: true })).toThrow(RangeError);
+    expect(() => logActivity(read, game, { id: 'a1', amount, occurredAt: NOW, now: NOW })).toThrow(RangeError);
   });
 
   test('a timer stopped before one minute has nothing to save, so no bonus for 0 minutes', () => {

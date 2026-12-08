@@ -46,12 +46,12 @@ function withXp(xp: Partial<Record<keyof typeof STAT_IDS, number>>): Stat[] {
 }
 
 function done(habit: Habit, occurredAt: Millis, id = `a-${occurredAt}`): Activity {
-  return logActivity(habit, withXp({}), { id, amount: 30, occurredAt, now: occurredAt }).activity;
+  return logActivity(habit, { stats: withXp({}), activities: [], goals: [] }, { id, amount: 30, occurredAt, now: occurredAt }).activity;
 }
 
 // 1 minute: 1 XP, all to Fitness (70/30 largest remainder).
 const oneMinute = (habit: Habit, occurredAt: Millis) =>
-  logActivity(habit, withXp({}), { id: `m-${occurredAt}`, amount: 1, occurredAt, now: occurredAt }).activity;
+  logActivity(habit, { stats: withXp({}), activities: [], goals: [] }, { id: `m-${occurredAt}`, amount: 1, occurredAt, now: occurredAt }).activity;
 
 // Read and Run were created the Sunday before Week 1, and that creation week is already evaluated.
 function game(state: Partial<GameState>): GameState {

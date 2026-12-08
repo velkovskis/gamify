@@ -8,11 +8,16 @@ function showInOrder([first, ...rest]: [title: string, message: string][]) {
   if (first) Alert.alert(first[0], first[1], [{ text: 'OK', onPress: () => showInOrder(rest) }]);
 }
 
-/** The moments right after a save, in order: Level-up, then Reward unlocked. Plain Alerts, popping over the XP-earned screen. */
+/** The moments right after a save, in order: Level-up, Goal complete, then Reward unlocked. Plain Alerts, popping over the XP-earned screen. */
 export function celebrate({ before, after, unlocked }: Saved) {
   const moments: [string, string][] = [];
   const ups = levelChanges(before, after).filter((c) => c.to > c.from);
   if (ups.length) moments.push(['Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n')]);
+  for (const goal of after.goals) {
+    if (goal.finishedAt !== null && !before.goals.some((g) => g.id === goal.id && g.finishedAt !== null)) {
+      moments.push(['Goal complete!', `${goal.name}\n+${goal.completionBonusXp} bonus XP`]);
+    }
+  }
   if (unlocked.length) moments.push(['Reward unlocked!', unlocked.map((r) => r.name).join('\n')]);
   showInOrder(moments);
 }

@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Button, StyleSheet, Text, View } from 'react-native';
 
-import { amountLabel, isLoggableAmount, timedMinutes, trimmedMinutes, type Habit } from '../core';
+import type { Habit } from '../core';
+import { TimerControls } from './TimerControls';
 
 interface Props {
   habit: Habit;
@@ -9,7 +9,7 @@ interface Props {
   daysDone: number;
   /** Start time of this Habit's running timer, or null. */
   startedAt: number | null;
-  /** Another Habit's timer is running (one at a time). */
+  /** Another timer is running (one at a time). */
   blocked: boolean;
   onStart(): void;
   onDiscard(): void;
@@ -21,81 +21,8 @@ interface Props {
   onRemove(): void;
 }
 
-/** The typed amount when the core would accept it, else null. */
-function loggable(text: string): number | null {
-  const n = Number(text);
-  return text.trim() !== '' && isLoggableAmount(n) ? n : null;
-}
-
 /** One Habit on the Habits tab: a timer for a Timed Habit, one tap "Done" for an Action. */
-export function HabitCard({
-  habit,
-  daysDone,
-  startedAt,
-  blocked,
-  onStart,
-  onDiscard,
-  onLog,
-  onEdit,
-  onRemove,
-}: Props) {
-  const [stoppedAt, setStoppedAt] = useState<number | null>(null);
-  const [amountText, setAmountText] = useState('');
-  const amount = loggable(amountText);
-
-  function body() {
-    if (habit.measure === 'action') return <Button title="Done" onPress={() => onLog(1)} />;
-
-    if (startedAt !== null && stoppedAt !== null) {
-      const measured = timedMinutes(startedAt, stoppedAt);
-      const trimmed = amount === null ? null : trimmedMinutes(amount, startedAt, stoppedAt);
-      const reset = () => {
-        setStoppedAt(null);
-        setAmountText('');
-      };
-      return (
-        <>
-          <Text>Timed {amountLabel('timed', measured)}. Trim it if the timer ran too long:</Text>
-          <TextInput style={styles.input} keyboardType="number-pad" value={amountText} onChangeText={setAmountText} />
-          <Button
-            title={trimmed === null ? 'Save' : `Save ${amountLabel('timed', trimmed)}`}
-            disabled={!isLoggableAmount(trimmed ?? 0)}
-            onPress={() => {
-              onLog(trimmed!, startedAt);
-              reset();
-            }}
-          />
-          <Button
-            title="Discard"
-            color="#888"
-            onPress={() => {
-              onDiscard();
-              reset();
-            }}
-          />
-        </>
-      );
-    }
-
-    if (startedAt !== null) {
-      return (
-        <>
-          <Text>Timing since {new Date(startedAt).toLocaleTimeString()}</Text>
-          <Button
-            title="Stop"
-            onPress={() => {
-              const now = Date.now();
-              setStoppedAt(now);
-              setAmountText(String(timedMinutes(startedAt, now)));
-            }}
-          />
-        </>
-      );
-    }
-
-    return <Button title="Start" disabled={blocked} onPress={onStart} />;
-  }
-
+export function HabitCard({ habit, daysDone, startedAt, blocked, onStart, onDiscard, onLog, onEdit, onRemove }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.name} onPress={onEdit} accessibilityRole="link">
@@ -104,7 +31,11 @@ export function HabitCard({
       <Text>
         {daysDone}/{habit.weeklyTarget} days this week
       </Text>
-      {body()}
+      {habit.measure === 'action' ? (
+        <Button title="Done" onPress={() => onLog(1)} />
+      ) : (
+        <TimerControls startedAt={startedAt} blocked={blocked} onStart={onStart} onDiscard={onDiscard} onLog={onLog} />
+      )}
       <Button title="Remove" color="#c92a2a" onPress={onRemove} />
     </View>
   );
@@ -113,5 +44,4 @@ export function HabitCard({
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 8, borderRadius: 12, backgroundColor: '#f1f3f5' },
   name: { fontSize: 18, fontWeight: '600' },
-  input: { padding: 8, borderRadius: 8, backgroundColor: '#fff', fontSize: 16 },
 });

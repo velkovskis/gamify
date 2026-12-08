@@ -1,5 +1,4 @@
-import { applyXp } from './stats';
-import type { Activity, Habit, Measure, Millis, Stat, StatShare, XpByStat } from './types';
+import type { Activity, Habit, Measure, Millis, StatShare, XpByStat } from './types';
 
 /** Splits whole XP by percentages; leftovers go to the largest remainders so no XP is created or lost. */
 export function splitXp(total: number, shares: StatShare[]): XpByStat {
@@ -51,28 +50,9 @@ export const TIMED_GOAL_COMPLETION_BONUS = 0.2;
 export const ACTION_GOAL_COMPLETION_BONUS_XP = 50;
 
 /** XP = amount × XP_PER[measure] (+ TIMER_BONUS_XP when `timed`), split across its Stats. Throws a RangeError for an amount not above 0. */
-export function activityXp(habit: Habit, amount: number, timed = false): XpByStat {
+export function activityXp(owner: Pick<Habit, 'measure' | 'stats'>, amount: number, timed = false): XpByStat {
   if (!isLoggableAmount(amount)) throw new RangeError('Log an amount above 0.');
-  return splitXp(Math.round(amount * XP_PER[habit.measure]) + (timed ? TIMER_BONUS_XP : 0), habit.stats);
-}
-
-/** A new Activity and the Stats its XP changed (see activityXp). */
-export function logActivity(
-  habit: Habit,
-  stats: Stat[],
-  {
-    id,
-    amount,
-    occurredAt,
-    now,
-    timed = false,
-  }: { id: string; amount: number; occurredAt: Millis; now: Millis; timed?: boolean },
-): { activity: Activity; stats: Stat[] } {
-  const xp = activityXp(habit, amount, timed);
-  return {
-    activity: { id, updatedAt: now, habitId: habit.id, goalId: null, amount, occurredAt, timed, xp, goalBonusXp: 0 },
-    stats: applyXp(stats, xp, now),
-  };
+  return splitXp(Math.round(amount * XP_PER[owner.measure]) + (timed ? TIMER_BONUS_XP : 0), owner.stats);
 }
 
 /** An Activity as stored before Goals (storage before migration v5, backup version 1): no Goal, no Goal bonus. */
