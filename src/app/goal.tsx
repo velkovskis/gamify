@@ -1,0 +1,112 @@
+import { randomUUID } from 'expo-crypto';
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { NumberInput } from '../components/NumberInput';
+import { Screen } from '../components/Screen';
+import { evenShares, validateGoal, type Goal } from '../core';
+import { useGame } from '../storage/GameStore';
+
+/** A standalone Goal holds at most this many Stats; picking them splits its XP evenly, like a Habit. */
+const MAX_STATS = 2;
+
+/** Goal editor: creates a standalone Timed Goal. */
+export default function GoalEditor() {
+  const { state, save } = useGame();
+  // Inputs stay strings while typing; validateGoal judges the parsed values on save.
+  const [form, setForm] = useState({ name: '', targetHours: '', deadline: '', statIds: [] as string[] });
+  const [errors, setErrors] = useState<string[]>([]);
+  const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
+
+  function toggleStat(statId: string) {
+    const { statIds } = form;
+    if (statIds.includes(statId)) set({ statIds: statIds.filter((s) => s !== statId) });
+    else if (statIds.length < MAX_STATS) set({ statIds: [...statIds, statId] });
+  }
+
+  async function submit() {
+    const now = Date.now();
+    const goal: Goal = {
+      id: randomUUID(),
+      updatedAt: now,
+      name: form.name.trim(),
+      measure: 'timed',
+      // An empty field is NaN, so validation refuses it rather than reading it as 0.
+      targetMinutes: Math.round((form.targetHours.trim() ? Number(form.targetHours) : NaN) * 60),
+      deadline: form.deadline.trim() || null,
+      habitId: null,
+      stats: evenShares(form.statIds),
+      createdAt: now,
+      finishedAt: null,
+      removed: false,
+      completionBonusXp: 0,
+    };
+    const problems = validateGoal(goal);
+    setErrors(problems);
+    if (problems.length) return;
+    await save({ goals: [goal] });
+    router.back();
+  }
+
+  return (
+    <Screen contentContainerStyle={styles.screen}>
+      <Stack.Screen options={{ headerShown: true, title: 'New Goal' }} />
+
+      <Text style={styles.label}>Name</Text>
+      <TextInput
+        style={styles.input}
+        value={form.name}
+        onChangeText={(name) => set({ name })}
+        placeholder="e.g. Play guitar 50 hours"
+      />
+
+      <Text style={styles.label}>Target (hours)</Text>
+      <NumberInput decimal value={form.targetHours} onChange={(targetHours) => set({ targetHours })} placeholder="e.g. 50" />
+
+      <Text style={styles.label}>Stats (pick 1 or 2)</Text>
+      <View style={styles.row}>
+        {state.stats.map((stat) => {
+          const on = form.statIds.includes(stat.id);
+          return (
+            <Pressable
+              key={stat.id}
+              onPress={() => toggleStat(stat.id)}
+              style={[styles.chip, on && styles.chipOn]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+            >
+              <Text>{stat.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={styles.label}>Deadline (optional)</Text>
+      <TextInput
+        style={styles.input}
+        value={form.deadline}
+        onChangeText={(deadline) => set({ deadline })}
+        placeholder="YYYY-MM-DD, e.g. 2027-03-01"
+        keyboardType="numbers-and-punctuation"
+      />
+
+      {errors.map((e) => (
+        <Text key={e} style={styles.error}>
+          {e}
+        </Text>
+      ))}
+      <Button title="Save" onPress={submit} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { gap: 8 },
+  label: { marginTop: 8, fontWeight: '600' },
+  input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#f1f3f5' },
+  chipOn: { backgroundColor: '#a5d8ff' },
+  error: { color: '#c92a2a' },
+});

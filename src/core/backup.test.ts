@@ -15,7 +15,7 @@ import {
 
 const MON = new Date(2026, 10, 30, 9).getTime();
 const read = habitFromTemplate(TEMPLATES.find((t) => t.id === 'read')!, { id: 'h-read', now: MON });
-const logged = logActivity(read, starterStats(MON), { id: 'a-1', amount: 20, occurredAt: MON, now: MON, timed: true });
+const logged = logActivity(read, { stats: starterStats(MON), activities: [], goals: [] }, { id: 'a-1', amount: 20, occurredAt: MON, now: MON, timed: true });
 const before: GameState = {
   stats: starterStats(MON).map((s) => logged.stats.find((c) => c.id === s.id) ?? s),
   habits: [read, { ...read, id: 'h-old', name: 'Old', archived: true, reminderTime: '07:30' }],

@@ -3,6 +3,8 @@ export * from './types';
 export * from './stats';
 export * from './templates';
 export * from './xp';
+export * from './activity';
+export * from './goal';
 export * from './levels';
 export * from './onboarding';
 export * from './week';

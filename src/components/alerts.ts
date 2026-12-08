@@ -3,11 +3,26 @@ import { Alert } from 'react-native';
 import { levelChanges, LONG_SESSION_MINUTES, needsLongSessionConfirmation, statName } from '../core';
 import type { Saved } from '../storage/GameStore';
 
-/** The Level-up moment: call right after a save that earned XP. A plain Alert, popping over the XP-earned screen. */
-export function celebrateLevelUps({ before, after }: Saved) {
+/**
+ * The moments after a save that earned XP, in order: Level-up, then Goal complete. Plain Alerts popping over the
+ * XP-earned screen, each shown after the previous one is closed so the order holds.
+ */
+export function celebrate({ before, after }: Saved) {
+  const moments: [title: string, message: string][] = [];
   const ups = levelChanges(before, after).filter((c) => c.to > c.from);
-  if (!ups.length) return;
-  Alert.alert('Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n'));
+  if (ups.length) {
+    moments.push(['Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n')]);
+  }
+  for (const goal of after.goals) {
+    if (goal.finishedAt !== null && !before.goals.some((g) => g.id === goal.id && g.finishedAt !== null)) {
+      moments.push(['Goal complete!', `${goal.name}\n+${goal.completionBonusXp} bonus XP`]);
+    }
+  }
+  showInTurn(moments);
+}
+
+function showInTurn([first, ...rest]: [string, string][]) {
+  if (first) Alert.alert(first[0], first[1], [{ text: 'OK', onPress: () => showInTurn(rest) }]);
 }
 
 /** Runs `save` for a minutes amount, after an "Are you sure?" when it's long enough to be a forgotten timer. */
