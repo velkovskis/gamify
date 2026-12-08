@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { warnFewerHabits } from '../components/alerts';
 import { NumberInput } from '../components/NumberInput';
 import { unitName, UNITS, validateHabit, warnsOnNewHabit, type Habit, type Unit } from '../core';
@@ -70,7 +71,7 @@ export default function HabitEditor() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: existing ? 'Edit Habit' : 'New Habit' }} />
 
       <Text style={styles.label}>Name</Text>
@@ -136,12 +137,12 @@ export default function HabitEditor() {
       ))}
       <Button title="Save" onPress={submit} />
       {existing && !existing.archived && <Button title="Archive" color="#c92a2a" onPress={() => archive(existing)} />}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 8 },
+  screen: { gap: 8 },
   label: { marginTop: 8, fontWeight: '600' },
   input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

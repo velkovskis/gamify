@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { StatName } from '../components/StatName';
 import { newStat } from '../core';
 import { useGame } from '../storage/GameStore';
@@ -24,7 +25,7 @@ export default function StatsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: 'Stats' }} />
       <Text style={styles.label}>Tap a name to rename it</Text>
       {state.stats.map((stat) => (
@@ -41,12 +42,12 @@ export default function StatsScreen() {
         />
         <Button title="Add" onPress={add} disabled={!name.trim()} />
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 8 },
+  screen: { gap: 8 },
   label: { marginTop: 8, fontWeight: '600' },
   input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

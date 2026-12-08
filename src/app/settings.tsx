@@ -1,8 +1,9 @@
 import { File, Paths } from 'expo-file-system';
 import { Stack } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
-import { Alert, Button, ScrollView, StyleSheet, Text } from 'react-native';
+import { Alert, Button, StyleSheet, Text } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { exportBackup, importBackup, type GameState } from '../core';
 import { useGame } from '../storage/GameStore';
 
@@ -51,13 +52,13 @@ export default function SettingsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: 'Settings' }} />
       <Text style={styles.label}>Backup</Text>
       <Text>Your data lives only on this phone. Export it to Drive or email to keep it safe.</Text>
       <Button title="Export data" onPress={exportData} />
       <Button title="Import backup" onPress={importData} />
-    </ScrollView>
+    </Screen>
   );
 }
 
@@ -67,6 +68,6 @@ function summary(s: GameState): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 12 },
+  screen: { gap: 12 },
   label: { fontSize: 16, fontWeight: '600' },
 });

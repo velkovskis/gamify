@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text } from 'react-native';
+import { Button, StyleSheet, Text } from 'react-native';
 
+import { Screen } from '../../components/Screen';
 import { HabitCard } from '../../components/HabitCard';
 import { celebrateLevelUps, confirmLongActivity, warnFewerHabits } from '../../components/alerts';
 import {
@@ -69,7 +70,7 @@ export default function TodayScreen() {
   if (needsOnboarding(state.habits)) return <Redirect href="/onboarding" />;
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <Screen contentContainerStyle={styles.screen}>
       {habits.map((habit) => (
         <HabitCard
           key={habit.id}
@@ -89,11 +90,11 @@ export default function TodayScreen() {
       {TEMPLATES.map((template) => (
         <Button key={template.id} title={`+ ${template.name}`} onPress={() => add(template)} />
       ))}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 12 },
+  screen: { gap: 12 },
   heading: { marginTop: 16, fontSize: 16, fontWeight: '600' },
 });

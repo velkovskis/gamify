@@ -1,7 +1,8 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, StyleSheet, Text, View } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { fromDateKey, markSeen, statName, unseenWeeks } from '../core';
 import { useGame } from '../storage/GameStore';
 
@@ -17,7 +18,7 @@ export default function SummaryScreen() {
   }, [weeks, save]);
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: weeks.length > 1 ? `${weeks.length} weeks` : 'Last week' }} />
       {weeks.map((week) => (
         <View key={week.id} style={styles.week}>
@@ -42,12 +43,12 @@ export default function SummaryScreen() {
         </View>
       ))}
       <Button title="Got it" onPress={() => router.back()} />
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 16 },
+  screen: { gap: 16 },
   week: { gap: 4 },
   heading: { fontSize: 18, fontWeight: '600' },
 });

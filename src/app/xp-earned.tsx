@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Button, StyleSheet, Text, View } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { statName, totalXp } from '../core';
 import { useGame } from '../storage/GameStore';
 
@@ -13,7 +14,7 @@ export default function XpEarnedScreen() {
   const xp = activity?.xp ?? {};
 
   return (
-    <View style={styles.screen}>
+    <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: 'XP earned' }} />
       <Text style={styles.total}>+{totalXp(xp)} XP</Text>
       {habit && <Text style={styles.habit}>{habit.name}</Text>}
@@ -24,12 +25,12 @@ export default function XpEarnedScreen() {
         </View>
       ))}
       <Button title="Nice" onPress={() => router.back()} />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', padding: 32, gap: 16 },
+  screen: { flexGrow: 1, justifyContent: 'center', padding: 32, gap: 16 },
   total: { fontSize: 48, fontWeight: '700', textAlign: 'center' },
   habit: { fontSize: 18, textAlign: 'center', color: '#555' },
   row: { flexDirection: 'row', justifyContent: 'space-between' },

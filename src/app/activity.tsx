@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { celebrateLevelUps, confirmLongActivity } from '../components/alerts';
 import {
   amountLabel,
@@ -93,7 +94,7 @@ export default function ActivityScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <Screen contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ headerShown: true, title: `${existing ? 'Edit' : 'Add'} ${habit.name}` }} />
 
       <Text style={styles.label}>Day</Text>
@@ -134,12 +135,12 @@ export default function ActivityScreen() {
           <Text style={styles.hint}>Older Activities are locked so past weeks stay as they were.</Text>
         </>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 8 },
+  screen: { gap: 8 },
   label: { marginTop: 8, fontWeight: '600' },
   input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Screen } from '../components/Screen';
 import { TemplateDetails } from '../components/TemplateDetails';
 import { habitFromTemplate, STARTER_HABIT_LIMIT, TEMPLATES, type Unit } from '../core';
 import { useGame } from '../storage/GameStore';
@@ -31,7 +32,7 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <Screen contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Pick 1–{STARTER_HABIT_LIMIT} Habits to start with</Text>
       {TEMPLATES.map((template) =>
         [template, ...(template.alternatives ?? [])].map((measure) => {
@@ -54,12 +55,12 @@ export default function OnboardingScreen() {
         }),
       )}
       <Button title={`Start with ${picks.size}`} disabled={picks.size === 0} onPress={start} />
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, paddingTop: 48, gap: 12 },
+  screen: { paddingTop: 48, gap: 12 },
   title: { fontSize: 22, fontWeight: '700' },
   card: { padding: 16, gap: 4, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: '#f1f3f5' },
   picked: { borderColor: '#228be6', backgroundColor: '#e7f5ff' },
