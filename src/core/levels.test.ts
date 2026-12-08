@@ -8,7 +8,7 @@ const game = (stats: Stat[], activities: Activity[] = [], goals: Goal[] = []) =>
 const merged = (stats: Stat[], changed: Stat[]) => stats.map((s) => changed.find((c) => c.id === s.id) ?? s);
 
 /** A standalone Goal's Activity: 30 Creativity XP plus its Goal bonus. */
-const goalSession = (goalBonusXp: number): Activity => ({
+const goalActivity = (goalBonusXp: number): Activity => ({
   id: `a-${goalBonusXp}`,
   updatedAt: NOW,
   habitId: null,
@@ -63,7 +63,7 @@ describe('the Level curve', () => {
     const goals = [finishedGoal(600), { ...finishedGoal(50), id: 'g-old', removed: true }];
 
     // 110 Stat XP + 7 + 6 + 600 + 50 = 773: Level 5 (700–999), where Stat XP alone is Level 2.
-    expect(overallXp(game(stats, [goalSession(7), goalSession(6)], goals))).toBe(773);
+    expect(overallXp(game(stats, [goalActivity(7), goalActivity(6)], goals))).toBe(773);
     expect(levelOf(773).level).toBe(5);
   });
 });
@@ -95,7 +95,7 @@ describe('Level-ups after an Activity', () => {
 
   test('Goal bonus XP alone can level up the overall Level', () => {
     // 90 Stat XP + 5 bonus = 95 (Level 1); a finished Goal's 50 bonus brings it to 145 (Level 2). No Stat changes.
-    const before = game(stats, [goalSession(5)]);
+    const before = game(stats, [goalActivity(5)]);
 
     expect(levelChanges(before, { ...before, goals: [finishedGoal(50)] })).toEqual([{ statId: null, from: 1, to: 2 }]);
   });

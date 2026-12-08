@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { Button, StyleSheet, Text, View } from 'react-native';
 
-import { GoalCard, hours } from '../../components/GoalCard';
+import { GoalCard } from '../../components/GoalCard';
 import { Screen } from '../../components/Screen';
 import { useLogActivity } from '../../components/useLogActivity';
-import { goalProgress } from '../../core';
+import { goalProgress, goalStatus, hours } from '../../core';
 import { useGame } from '../../storage/GameStore';
 import { useTimer } from '../../storage/timer';
 
@@ -13,9 +13,8 @@ export default function GoalsScreen() {
   const { state } = useGame();
   const [timer, setTimer] = useTimer();
   const onLog = useLogActivity();
-  const goals = state.goals.filter((g) => !g.removed);
-  const open = goals.filter((g) => g.finishedAt === null);
-  const finished = goals.filter((g) => g.finishedAt !== null).sort((a, b) => b.finishedAt! - a.finishedAt!);
+  const open = state.goals.filter((g) => goalStatus(g) === 'open');
+  const finished = state.goals.filter((g) => goalStatus(g) === 'finished').sort((a, b) => b.finishedAt! - a.finishedAt!);
   const now = Date.now();
 
   return (

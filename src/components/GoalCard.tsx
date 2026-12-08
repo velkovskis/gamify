@@ -1,6 +1,6 @@
 import { Button, StyleSheet, Text, View } from 'react-native';
 
-import { deadlineLabel, type Goal } from '../core';
+import { deadlineLabel, hours, type Goal } from '../core';
 import { TimerControls } from './TimerControls';
 
 interface Props {
@@ -21,11 +21,6 @@ interface Props {
   onDone(): void;
   /** Opens the Goal editor. */
   onEdit(): void;
-}
-
-/** Minutes as hours for screens, to one decimal: 90 → "1.5". */
-export function hours(minutes: number): string {
-  return String(Math.round(minutes / 6) / 10);
 }
 
 /** One open Goal on the Goals tab: progress toward its target and its own timer (standalone Timed) or Done (standalone Action), and the deadline countdown. */

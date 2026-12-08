@@ -12,7 +12,7 @@ import { useGame } from '../storage/GameStore';
 /** Reward editor: `/reward` creates, `/reward?id=<id>` edits a Locked Reward. Saving one for a Level already held unlocks it. */
 export default function RewardEditor() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { state, save, remove } = useGame();
+  const { state, save, deleteReward } = useGame();
   const existing = state.rewards.find((r) => r.id === id);
   // The Level stays a string while typing; validateReward judges the parsed number on save.
   const [form, setForm] = useState(() => ({
@@ -42,7 +42,7 @@ export default function RewardEditor() {
 
   function onDelete(reward: Reward) {
     confirmDeleteReward(reward.name, async () => {
-      await remove('rewards', reward.id);
+      await deleteReward(reward.id);
       router.back();
     });
   }

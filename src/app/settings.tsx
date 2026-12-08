@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Alert, Button, StyleSheet, Text } from 'react-native';
 
 import { Screen } from '../components/Screen';
-import { exportBackup, importBackup, lastExportLabel, type GameState } from '../core';
+import { exportBackup, goalStatus, importBackup, lastExportLabel, type GameState } from '../core';
 import { useGame } from '../storage/GameStore';
 import { loadLastExport, saveLastExport } from '../storage/lastExport';
 
@@ -71,7 +71,7 @@ export default function SettingsScreen() {
 
 function summary(s: GameState): string {
   const active = s.habits.filter((h) => !h.archived).length;
-  const goals = s.goals.filter((g) => !g.removed).length;
+  const goals = s.goals.filter((g) => goalStatus(g) !== 'removed').length;
   return `The backup has ${active} Habits, ${goals} Goals, ${s.rewards.length} Rewards, ${s.stats.length} Stats and ${s.activities.length} Activities.`;
 }
 

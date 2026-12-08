@@ -8,7 +8,7 @@ import { overallXp, rewardStatus, statName, takeReward, type Reward, type Reward
 import { useGame } from '../../storage/GameStore';
 
 export default function ProfileScreen() {
-  const { state, save, remove } = useGame();
+  const { state, save, deleteReward } = useGame();
   const target = (r: Reward) => `${statName(state.stats, r.statId)} Level ${r.level}`;
   const listed = (status: RewardStatus) => state.rewards.filter((r) => rewardStatus(r) === status);
   const [locked, unlocked, taken] = [listed('locked'), listed('unlocked'), listed('taken')];
@@ -20,7 +20,7 @@ export default function ProfileScreen() {
   }
 
   const deleteButton = (reward: Reward) => (
-    <Button title="Delete" color="#c92a2a" onPress={() => confirmDeleteReward(reward.name, () => remove('rewards', reward.id))} />
+    <Button title="Delete" color="#c92a2a" onPress={() => confirmDeleteReward(reward.name, () => deleteReward(reward.id))} />
   );
 
   return (

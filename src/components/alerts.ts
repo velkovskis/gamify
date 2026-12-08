@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 
-import { levelChanges, LONG_SESSION_MINUTES, needsLongSessionConfirmation, statName } from '../core';
+import { goalStatus, levelChanges, LONG_SESSION_MINUTES, needsLongSessionConfirmation, statName } from '../core';
 import type { Saved } from '../storage/GameStore';
 
 /** One Alert after another, each opening when the previous one is closed, so the order holds. */
@@ -14,7 +14,7 @@ export function celebrate({ before, after, unlocked }: Saved) {
   const ups = levelChanges(before, after).filter((c) => c.to > c.from);
   if (ups.length) moments.push(['Level up!', ups.map((c) => `${statName(before.stats, c.statId)}: Level ${c.to}`).join('\n')]);
   for (const goal of after.goals) {
-    if (goal.finishedAt !== null && !before.goals.some((g) => g.id === goal.id && g.finishedAt !== null)) {
+    if (goalStatus(goal) === 'finished' && !before.goals.some((g) => g.id === goal.id && goalStatus(g) === 'finished')) {
       moments.push(['Goal complete!', `${goal.name}\n+${goal.completionBonusXp} bonus XP`]);
     }
   }

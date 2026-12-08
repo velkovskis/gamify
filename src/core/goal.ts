@@ -1,6 +1,24 @@
-import type { Activity, GameState, Goal, Habit, Millis } from './types';
+import { pickedShares } from './habit';
+import type { Activity, GameState, Goal, Habit, Millis, StatShare } from './types';
 import { dateKey, dayStart, fromDateKey } from './week';
 import { ACTION_GOAL_COMPLETION_BONUS_XP, TIMED_GOAL_COMPLETION_BONUS, XP_PER } from './xp';
+
+/** Open: on the Goals tab, taking Activities. Finished: target reached, final. Removed: gone from the Goals tab. */
+export type GoalStatus = 'open' | 'finished' | 'removed';
+
+export function goalStatus(goal: Goal): GoalStatus {
+  return goal.removed ? 'removed' : goal.finishedAt !== null ? 'finished' : 'open';
+}
+
+/** Tells a Goal from a Habit where either can be logged. */
+export function isGoal(owner: Habit | Goal): owner is Goal {
+  return 'targetMinutes' in owner;
+}
+
+/** Whether the Goal takes Activities of its own (its timer or Done): open and standalone. A linked Goal is logged through its Habit. */
+export function logsOnItsOwn(goal: Goal): boolean {
+  return goalStatus(goal) === 'open' && goal.habitId === null;
+}
 
 /** Why the Goal can't be saved, as messages for the editor; empty when it's valid. `game` is the saved state, for the link rules and edits. */
 export function validateGoal(goal: Goal, game: Pick<GameState, 'habits' | 'goals'>): string[] {
@@ -16,9 +34,10 @@ export function validateGoal(goal: Goal, game: Pick<GameState, 'habits' | 'goals
   }
   if (goal.habitId === null && (goal.stats.length < 1 || goal.stats.length > 2)) errors.push('Pick 1 or 2 Stats');
   if (goal.habitId !== null) {
-    const others = { habits: game.habits, goals: game.goals.filter((g) => g.id !== goal.id) };
     if (goal.measure === 'action') errors.push("An Action Goal can't link to a Habit");
-    else if (!linkableHabits(others).some((h) => h.id === goal.habitId)) {
+    else if (goal.stats.length) errors.push('A linked Goal earns Stat XP through its Habit, not Stats of its own');
+    // A finished or removed Goal keeps its link as it was: the Habit may since be removed or feed a newer Goal.
+    else if (goalStatus(goal) === 'open' && !linkableHabits(game, goal).some((h) => h.id === goal.habitId)) {
       errors.push('Pick a Timed Habit that feeds no other open Goal');
     }
   }
@@ -29,14 +48,37 @@ export function validateGoal(goal: Goal, game: Pick<GameState, 'habits' | 'goals
   return errors;
 }
 
-/** The open (not finished, not removed) Goal the Habit feeds, or null. A Habit feeds at most one. */
+/** The open Goal the Habit feeds, or null. A Habit feeds at most one. */
 export function openLinkedGoal(habitId: string, goals: Goal[]): Goal | null {
-  return goals.find((g) => g.habitId === habitId && g.finishedAt === null && !g.removed) ?? null;
+  return goals.find((g) => g.habitId === habitId && goalStatus(g) === 'open') ?? null;
 }
 
-/** The Habits a Timed Goal can link to: active Timed Habits that feed no open Goal. */
-export function linkableHabits({ habits, goals }: Pick<GameState, 'habits' | 'goals'>): Habit[] {
-  return habits.filter((h) => !h.archived && h.measure === 'timed' && !openLinkedGoal(h.id, goals));
+/**
+ * The Habits a Goal can link to: active Timed Habits that feed no other open Goal; none for an Action Goal (only Timed
+ * Goals link). The `goal`'s own Habit stays offered, so it can be kept or switched.
+ */
+export function linkableHabits(
+  { habits, goals }: Pick<GameState, 'habits' | 'goals'>,
+  goal: Pick<Goal, 'measure'> & { id?: string } = { measure: 'timed' },
+): Habit[] {
+  if (goal.measure === 'action') return [];
+  const others = goals.filter((g) => g.id !== goal.id);
+  return habits.filter((h) => !h.archived && h.measure === 'timed' && !openLinkedGoal(h.id, others));
+}
+
+/** A Goal's Stat shares from the editor's picks (see pickedShares); none while linked, as its Stat XP goes through the Habit. */
+export function goalShares(habitId: string | null, statIds: string[], stored?: StatShare[]): StatShare[] {
+  return habitId === null ? pickedShares(statIds, stored) : [];
+}
+
+/** Minutes as hours for screens, to one decimal: 90 → "1.5". */
+export function hours(minutes: number): string {
+  return String(Math.round(minutes / 6) / 10);
+}
+
+/** Typed hours as whole minutes: "1.5" → 90. Empty or not a number is NaN, so validateGoal refuses it rather than reading 0. */
+export function minutesFromHours(typed: string): number {
+  return typed.trim() ? Math.round(Number(typed) * 60) : NaN;
 }
 
 /** What the Goal has done: minutes (Timed) or Dones (Action) of the Activities carrying it. */

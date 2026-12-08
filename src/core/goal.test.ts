@@ -4,7 +4,11 @@ import {
   evenShares,
   finishIfReached,
   goalProgress,
+  goalStatus,
+  hours,
   linkableHabits,
+  logsOnItsOwn,
+  minutesFromHours,
   habitFromTemplate,
   logActivity,
   overallXp,
@@ -52,7 +56,7 @@ const fiftyMinutes: Activity = {
 /** Validation context with no Habits to link to and no other Goals. */
 const noLinks = { habits: [], goals: [] };
 
-const session = (goal: Goal, amount: number, activities: Activity[] = [], timed = true) =>
+const logOn = (goal: Goal, amount: number, activities: Activity[] = [], timed = true) =>
   logActivity(goal, { stats, activities, goals: [goal] }, { id: 'a-new', amount, occurredAt: NOW, now: NOW, timed });
 
 describe('a Goal can only be saved when it makes sense', () => {
@@ -84,9 +88,9 @@ describe('a Goal can only be saved when it makes sense', () => {
   });
 });
 
-describe('a session on a standalone Timed Goal', () => {
+describe('an Activity on a standalone Timed Goal', () => {
   test('30 timed minutes on a Knowledge Goal give 35 Knowledge XP and 7 bonus XP', () => {
-    const logged = session(spanish, 30);
+    const logged = logOn(spanish, 30);
 
     expect(logged.activity).toMatchObject({ habitId: null, goalId: spanish.id, amount: 30, goalBonusXp: 7 });
     expect(logged.activity.xp).toEqual({ [STAT_IDS.knowledge]: 35 });
@@ -96,7 +100,7 @@ describe('a session on a standalone Timed Goal', () => {
   });
 
   test('the bonus counts toward the overall Level only: 35 Stat XP + 7 = 42 overall', () => {
-    const logged = session(spanish, 30);
+    const logged = logOn(spanish, 30);
     const after = { stats: logged.stats, activities: [logged.activity], goals: [spanish] };
 
     expect(overallXp(after)).toBe(42);
@@ -112,11 +116,11 @@ describe('a session on a standalone Timed Goal', () => {
 
 describe('a Goal finishes when its target is reached', () => {
   test('one minute short it stays open', () => {
-    expect(session(almost, 9, [fiftyMinutes]).finishedGoal).toBeNull();
+    expect(logOn(almost, 9, [fiftyMinutes]).finishedGoal).toBeNull();
   });
 
   test('on the exact minute it finishes with 20% of the target XP as completion bonus, once', () => {
-    const logged = session(almost, 10, [fiftyMinutes]);
+    const logged = logOn(almost, 10, [fiftyMinutes]);
 
     expect(logged.finishedGoal).toMatchObject({ id: almost.id, finishedAt: NOW, completionBonusXp: 12, updatedAt: NOW });
     // 50 + 15 Knowledge, bonuses 10 + 3 per Activity, 12 for finishing.
@@ -125,17 +129,17 @@ describe('a Goal finishes when its target is reached', () => {
   });
 
   test('overshooting the target still awards the bonus of the target only', () => {
-    expect(session(almost, 90, [fiftyMinutes]).finishedGoal?.completionBonusXp).toBe(12);
+    expect(logOn(almost, 90, [fiftyMinutes]).finishedGoal?.completionBonusXp).toBe(12);
   });
 
   test('a finished Goal refuses further Activities', () => {
-    const finished = session(almost, 10, [fiftyMinutes]).finishedGoal!;
+    const finished = logOn(almost, 10, [fiftyMinutes]).finishedGoal!;
 
-    expect(() => session(finished, 5)).toThrow('This Goal is finished');
+    expect(() => logOn(finished, 5)).toThrow('This Goal is finished');
   });
 
   test('a removed Goal refuses Activities too', () => {
-    expect(() => session({ ...spanish, removed: true }, 5)).toThrow('This Goal was removed');
+    expect(() => logOn({ ...spanish, removed: true }, 5)).toThrow('This Goal was removed');
   });
 });
 
@@ -148,7 +152,7 @@ describe('an Action Goal: one Done finishes it', () => {
     targetMinutes: null,
     stats: evenShares([STAT_IDS.fitness, STAT_IDS.social]),
   };
-  const done = (goal: Goal) => session(goal, 1, [], false);
+  const done = (goal: Goal) => logOn(goal, 1, [], false);
 
   test('it needs a name and 1–2 Stats, but no target', () => {
     expect(validateGoal(signUp, noLinks)).toEqual([]);
@@ -173,10 +177,10 @@ describe('an Action Goal: one Done finishes it', () => {
 
 test("a standalone Goal's Activities never count toward any Habit's Weekly target", () => {
   const read = habitFromTemplate(TEMPLATES.find((t) => t.id === 'read')!, { id: 'h-read', now: NOW - 1000 });
-  const readSession = logActivity(read, { stats, activities: [], goals: [] }, { id: 'a-read', amount: 20, occurredAt: NOW, now: NOW });
-  const goalTomorrow = { ...session(spanish, 30).activity, occurredAt: NOW + 864e5 };
+  const readActivity = logActivity(read, { stats, activities: [], goals: [] }, { id: 'a-read', amount: 20, occurredAt: NOW, now: NOW });
+  const goalTomorrow = { ...logOn(spanish, 30).activity, occurredAt: NOW + 864e5 };
 
-  expect(daysDone(read.id, [readSession.activity, goalTomorrow], NOW)).toBe(1);
+  expect(daysDone(read.id, [readActivity.activity, goalTomorrow], NOW)).toBe(1);
 });
 
 describe('the deadline countdown', () => {
@@ -204,7 +208,7 @@ describe('a Timed Goal linked to a Timed Habit', () => {
   const practice = (goals: Goal[], amount = 30, activities: Activity[] = []) =>
     logActivity(guitar, { stats, activities, goals }, { id: 'a-guitar', amount, occurredAt: NOW, now: NOW, timed: true });
 
-  test('a 30-minute timed session adds 30 minutes to the Goal, 35 Creativity XP and 7 bonus XP', () => {
+  test('a 30-minute timed Activity adds 30 minutes to the Goal, 35 Creativity XP and 7 bonus XP', () => {
     const logged = practice([guitarGoal]);
 
     expect(logged.activity).toMatchObject({ habitId: guitar.id, goalId: guitarGoal.id, goalBonusXp: 7 });
@@ -261,10 +265,21 @@ describe('a Timed Goal linked to a Timed Habit', () => {
       expect(validateGoal({ ...guitarGoal, habitId: removedDraw.id }, { habits, goals: [] })).toEqual(linkRefused);
     });
 
-    test("an Action Goal can't link", () => {
+    test("an Action Goal can't link, and isn't offered any Habit", () => {
       const signUp: Goal = { ...guitarGoal, measure: 'action', targetMinutes: null };
 
       expect(validateGoal(signUp, { habits, goals: [] })).toEqual(["An Action Goal can't link to a Habit"]);
+      expect(linkableHabits({ habits, goals: [] }, signUp)).toEqual([]);
+    });
+
+    test('a linked Goal has no Stats of its own', () => {
+      expect(validateGoal({ ...guitarGoal, stats: evenShares([STAT_IDS.creativity]) }, { habits, goals: [] })).toEqual([
+        'A linked Goal earns Stat XP through its Habit, not Stats of its own',
+      ]);
+    });
+
+    test("a Goal's own Habit stays offered while editing it", () => {
+      expect(linkableHabits({ habits, goals: [guitarGoal] }, guitarGoal)).toEqual([guitar]);
     });
   });
 
@@ -335,5 +350,44 @@ describe('editing a Goal', () => {
     const removed: Goal = { ...almost, removed: true, updatedAt: NOW };
 
     expect(overallXp({ stats: [], activities: [fiftyMinutes], goals: [removed] })).toBe(10);
+  });
+});
+
+describe('a Goal is open, finished or removed', () => {
+  const finished: Goal = { ...spanish, finishedAt: NOW, completionBonusXp: 120 };
+
+  test('open until finished; removed wins over finished', () => {
+    expect(goalStatus(spanish)).toBe('open');
+    expect(goalStatus(finished)).toBe('finished');
+    expect(goalStatus({ ...spanish, removed: true })).toBe('removed');
+    expect(goalStatus({ ...finished, removed: true })).toBe('removed');
+  });
+
+  test('only an open standalone Goal takes Activities of its own (its timer or Done)', () => {
+    expect(logsOnItsOwn(spanish)).toBe(true);
+    expect(logsOnItsOwn(finished)).toBe(false);
+    expect(logsOnItsOwn({ ...spanish, removed: true })).toBe(false);
+    expect(logsOnItsOwn({ ...spanish, habitId: 'h-guitar', stats: [] })).toBe(false);
+  });
+});
+
+describe('a Timed target is entered in hours and kept in minutes', () => {
+  test('typed hours become whole minutes', () => {
+    expect(minutesFromHours('50')).toBe(3000);
+    expect(minutesFromHours('1.5')).toBe(90);
+    expect(minutesFromHours('0.01')).toBe(1);
+  });
+
+  test('an empty or non-number field is refused, not read as 0', () => {
+    for (const typed of ['', '  ', 'abc']) {
+      const targetMinutes = minutesFromHours(typed);
+      expect(validateGoal({ ...spanish, targetMinutes }, noLinks)).toEqual(['Target must be a positive number of hours']);
+    }
+  });
+
+  test('minutes show as hours to one decimal', () => {
+    expect(hours(90)).toBe('1.5');
+    expect(hours(3000)).toBe('50');
+    expect(hours(20)).toBe('0.3');
   });
 });

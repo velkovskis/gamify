@@ -62,8 +62,8 @@ const goals: Goal[] = [
     completionBonusXp: 50,
   },
 ];
-// A standalone Goal's timer session: no Habit.
-const guitarSession: Activity = {
+// A standalone Goal's timed Activity: no Habit.
+const guitarActivity: Activity = {
   id: 'a-guitar',
   updatedAt: MON,
   habitId: null,
@@ -87,7 +87,7 @@ const rewards: Reward[] = [
   },
   { id: 'r-dinner', updatedAt: MON, name: 'Dinner out', statId: null, level: 2, createdAt: MON, unlockedAt: MON, takenAt: MON + 864e5 },
 ];
-const state: GameState = { ...v1State, activities: [...v1State.activities, guitarSession], goals, rewards };
+const state: GameState = { ...v1State, activities: [...v1State.activities, guitarActivity], goals, rewards };
 
 test('Export → Import round trip with Goals and Rewards returns identical state', () => {
   expect(state.weeks.map((w) => w.seenAt)).toEqual([MON + 7 * 864e5, null]);
@@ -222,6 +222,32 @@ describe('Import checks every field of every record and refuses the whole file o
     ['Habit week without days done', 'weeks', (w) => ({ ...w, habits: [{ ...w.habits[0], daysDone: undefined }] })],
   ])('%s', (_, kind, edit) => {
     expect(importBackup(broken(kind, edit))).toEqual({ ok: false, error: 'This backup is damaged or incomplete.' });
+  });
+
+  describe('the link rules across records', () => {
+    const readGoal = goals[1]; // open, fed by the active Read Habit
+    const withGoals = (changed: Goal[]) => exportBackup({ ...state, goals: [...goals, ...changed] }, { now: MON });
+
+    test('a Habit feeding two open Goals is refused', () => {
+      expect(importBackup(withGoals([{ ...readGoal, id: 'g-read-2' }]))).toEqual({ ok: false, error: 'This backup is damaged or incomplete.' });
+    });
+
+    test('an open Goal fed by a removed Habit is refused', () => {
+      expect(importBackup(withGoals([{ ...readGoal, id: 'g-old', habitId: 'h-old' }]))).toEqual({
+        ok: false,
+        error: 'This backup is damaged or incomplete.',
+      });
+    });
+
+    test('a finished Goal keeps its link even to a removed Habit or one feeding a newer Goal', () => {
+      const finished = { ...readGoal, finishedAt: MON + 864e5, completionBonusXp: 240 };
+      const changed = [
+        { ...finished, id: 'g-old', habitId: 'h-old' },
+        { ...finished, id: 'g-read-before' },
+      ];
+
+      expect(importBackup(withGoals(changed))).toEqual({ ok: true, state: { ...state, goals: [...goals, ...changed] } });
+    });
   });
 
   test('a backup made before weeks were keyed by date still imports, with its weeks converted', () => {
