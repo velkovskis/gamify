@@ -1,20 +1,17 @@
 import { StyleSheet, Text } from 'react-native';
 
-import type { Measure, Stat, StatShare } from '../core';
-
-const UNIT_LABEL = { minutes: 'min', pages: 'page', reps: 'rep', done: 'done' } as const;
+import { amountLabel, statName, unitName, type Measure, type Stat, type StatShare } from '../core';
 
 /** What a Template measures, its XP conversion, its Minimum, and the Stats it feeds. */
 export function TemplateDetails({ measure, shares, stats }: { measure: Measure; shares: StatShare[]; stats: Stat[] }) {
-  const unit = UNIT_LABEL[measure.unit];
   const lines =
     measure.unit === 'done'
       ? [`Done = ${measure.xpPerUnit} XP`, 'Minimum: –']
       : [
-          `1 ${unit} = ${measure.xpPerUnit} XP · session ${measure.sessionAmount} ${unit}`,
-          `Minimum: ${measure.minimumAmount} ${unit}`,
+          `1 ${unitName(measure.unit, 1)} = ${measure.xpPerUnit} XP · session ${amountLabel(measure.unit, measure.sessionAmount)}`,
+          `Minimum: ${amountLabel(measure.unit, measure.minimumAmount)}`,
         ];
-  const feeds = shares.map((s) => `${stats.find((st) => st.id === s.statId)?.name ?? '?'} ${s.percent}%`).join(', ');
+  const feeds = shares.map((s) => `${statName(stats, s.statId)} ${s.percent}%`).join(', ');
   return (
     <>
       {lines.map((line) => (

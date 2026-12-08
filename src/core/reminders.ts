@@ -1,4 +1,5 @@
-import type { Habit, Unit } from './types';
+import { amountLabel } from './habit';
+import type { Habit } from './types';
 
 /** One daily local notification for a Habit, at hour:minute local time. */
 export interface Reminder {
@@ -8,8 +9,6 @@ export interface Reminder {
   title: string;
   body: string;
 }
-
-const SINGULAR: Record<Exclude<Unit, 'done'>, string> = { minutes: 'minute', pages: 'page', reps: 'rep' };
 
 /** The daily reminders the phone should have scheduled: one per active Habit with a reminder time. */
 export function reminders(habits: Habit[]): Reminder[] {
@@ -21,7 +20,6 @@ export function reminders(habits: Habit[]): Reminder[] {
 }
 
 /** " 1 page", " 5 minutes"; nothing for a "done" Habit, whose Minimum is just doing it. */
-function minimum({ unit, minimumAmount: n }: Habit): string {
-  if (unit === 'done') return '';
-  return ` ${n} ${n === 1 ? SINGULAR[unit] : unit}`;
+function minimum({ unit, minimumAmount }: Habit): string {
+  return unit === 'done' ? '' : ` ${amountLabel(unit, minimumAmount)}`;
 }

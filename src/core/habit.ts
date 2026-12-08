@@ -1,4 +1,4 @@
-import type { Habit } from './types';
+import type { Habit, Unit } from './types';
 
 const isPositive = (n: number) => Number.isFinite(n) && n > 0;
 
@@ -21,4 +21,16 @@ export function validateHabit(habit: Habit): string[] {
     errors.push('Reminder time must be HH:MM, e.g. 07:30');
   }
   return errors;
+}
+
+const SINGULAR: Record<Unit, string> = { minutes: 'minute', pages: 'page', reps: 'rep', done: 'done' };
+
+/** "minute" for 1, "minutes" otherwise. */
+export function unitName(unit: Unit, n: number): string {
+  return n === 1 ? SINGULAR[unit] : unit;
+}
+
+/** "1 page", "5 minutes"; a "done" amount is just "done". */
+export function amountLabel(unit: Unit, n: number): string {
+  return unit === 'done' ? 'done' : `${n} ${unitName(unit, n)}`;
 }

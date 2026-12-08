@@ -3,11 +3,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { validateHabit, warnsOnNewHabit, type Habit, type Unit } from '../core';
+import { warnFewerHabits } from '../components/alerts';
+import { NumberInput } from '../components/NumberInput';
+import { unitName, validateHabit, warnsOnNewHabit, type Habit, type Unit } from '../core';
 import { useGame } from '../storage/GameStore';
 
 const UNITS: Unit[] = ['minutes', 'pages', 'reps', 'done'];
-const UNIT_SINGULAR: Record<Unit, string> = { minutes: 'minute', pages: 'page', reps: 'rep', done: 'done' };
 
 /** Habit editor: `/habit` creates from scratch, `/habit?id=<id>` edits. Editing never touches the Habit's Template. */
 export default function HabitEditor() {
@@ -53,7 +54,7 @@ export default function HabitEditor() {
     const warn = !existing && warnsOnNewHabit(state.habits);
     await save({ habits: [habit] });
     router.back();
-    if (warn) Alert.alert(`${habit.name} added`, 'Starting with fewer Habits makes them stick.');
+    if (warn) warnFewerHabits(habit.name);
   }
 
   function archive(habit: Habit) {
@@ -92,7 +93,7 @@ export default function HabitEditor() {
         ))}
       </View>
 
-      <Text style={styles.label}>{done ? 'XP each time it is done' : `XP per ${UNIT_SINGULAR[form.unit]}`}</Text>
+      <Text style={styles.label}>{done ? 'XP each time it is done' : `XP per ${unitName(form.unit, 1)}`}</Text>
       <NumberInput value={form.xpPerUnit} onChange={(xpPerUnit) => set({ xpPerUnit })} decimal />
 
       {!done && (
@@ -141,23 +142,10 @@ export default function HabitEditor() {
   );
 }
 
-function NumberInput(props: { value: string; onChange(v: string): void; decimal?: boolean; placeholder?: string }) {
-  return (
-    <TextInput
-      style={[styles.input, styles.number]}
-      value={props.value}
-      onChangeText={props.onChange}
-      keyboardType={props.decimal ? 'decimal-pad' : 'number-pad'}
-      placeholder={props.placeholder}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 8 },
   label: { marginTop: 8, fontWeight: '600' },
   input: { borderWidth: 1, borderColor: '#ced4da', borderRadius: 8, padding: 8 },
-  number: { minWidth: 72 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#f1f3f5' },
   chipOn: { backgroundColor: '#a5d8ff' },

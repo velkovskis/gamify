@@ -1,6 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Button, StyleSheet, Text, View } from 'react-native';
 
+import { statName, totalXp } from '../core';
 import { useGame } from '../storage/GameStore';
 
 /** Shown right after saving an Activity: the XP it earned, per Stat. */
@@ -9,16 +10,17 @@ export default function XpEarnedScreen() {
   const { state } = useGame();
   const activity = state.activities.find((a) => a.id === activityId);
   const habit = state.habits.find((h) => h.id === activity?.habitId);
-  const earned = Object.entries(activity?.xp ?? {});
+  const xp = activity?.xp ?? {};
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.total}>+{earned.reduce((sum, [, xp]) => sum + xp, 0)} XP</Text>
+      <Stack.Screen options={{ headerShown: true, title: 'XP earned' }} />
+      <Text style={styles.total}>+{totalXp(xp)} XP</Text>
       {habit && <Text style={styles.habit}>{habit.name}</Text>}
-      {earned.map(([statId, xp]) => (
+      {Object.entries(xp).map(([statId, earned]) => (
         <View key={statId} style={styles.row}>
-          <Text style={styles.stat}>{state.stats.find((s) => s.id === statId)?.name ?? 'Unknown Stat'}</Text>
-          <Text style={styles.stat}>+{xp} XP</Text>
+          <Text style={styles.stat}>{statName(state.stats, statId)}</Text>
+          <Text style={styles.stat}>+{earned} XP</Text>
         </View>
       ))}
       <Button title="Nice" onPress={() => router.back()} />
